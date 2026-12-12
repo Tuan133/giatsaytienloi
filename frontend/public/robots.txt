@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /store-portal
+Disallow: /shipper-portal
+
+Sitemap: https://www.giatsaytienloi.com/sitemap.xml
