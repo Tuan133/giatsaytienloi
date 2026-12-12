@@ -1,0 +1,133 @@
+/* ==========================================================================
+   PromoVideoSection.css — Auto-playing YouTube section between Trust Bar
+   and Popular Laundry Branches
+   ========================================================================== */
+
+.promo-video-section {
+  background: linear-gradient(180deg, #f3fbfb 0%, #e0f5f5 100%);
+  padding: 56px 0 48px;
+  width: 100%;
+}
+
+.promo-video-container {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 32px;
+}
+
+.promo-video-header {
+  text-align: center;
+  margin-bottom: 26px;
+}
+
+.promo-video-eyebrow {
+  display: inline-block;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #046e6e;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(6, 148, 148, 0.2);
+  padding: 6px 14px;
+  border-radius: 999px;
+  margin-bottom: 12px;
+}
+
+.promo-video-title {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: clamp(26px, 3vw, 36px);
+  font-weight: 700;
+  color: #073a3a;
+  margin: 0;
+  line-height: 1.25;
+}
+
+.promo-video-frame-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 28px;
+  overflow: hidden;
+  background: #042f2f;
+  border: 4px solid #ffffff;
+  box-shadow: 0 22px 52px -12px rgba(4, 90, 90, 0.24), 0 4px 16px rgba(0, 0, 0, 0.06);
+}
+
+.promo-video-iframe,
+.promo-video-placeholder,
+.promo-video-placeholder img {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+  object-fit: cover;
+}
+
+.promo-video-audio-bar {
+  position: absolute;
+  bottom: 18px;
+  right: 18px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(7, 58, 58, 0.85);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  padding: 8px 14px;
+  border-radius: 999px;
+}
+
+.promo-video-sound-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  color: #ffffff;
+  border: none;
+  padding: 0;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.promo-video-sound-btn:hover {
+  color: #a7f3f3;
+}
+
+.promo-video-volume-slider {
+  width: 88px;
+  accent-color: #0ab8b8;
+  cursor: pointer;
+  height: 4px;
+}
+
+@media (max-width: 720px) {
+  .promo-video-section {
+    padding: 36px 0 32px;
+  }
+  .promo-video-container {
+    padding: 0 16px;
+  }
+  .promo-video-frame-wrap {
+    border-radius: 18px;
+    border-width: 3px;
+  }
+  .promo-video-audio-bar {
+    bottom: 10px;
+    right: 10px;
+    padding: 6px 10px;
+    gap: 6px;
+    max-width: calc(100% - 20px);
+  }
+  .promo-video-volume-slider {
+    width: 60px;
+  }
+  .promo-video-sound-btn {
+    font-size: 11.5px;
+  }
+}

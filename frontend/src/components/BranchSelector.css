@@ -1,0 +1,360 @@
+/* ==========================================================================
+   BranchSelector.css — Full-width balanced layout on #e0f5f5 canvas
+   Removes double-box nesting, aligns to 1400px site grid, crisp white cards
+   with clean depth, consistent aspect ratios, and balanced visual hierarchy.
+   ========================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+
+.branch-section-wrap {
+  padding: 76px 0 88px;
+  background: linear-gradient(180deg, #e0f5f5 0%, #ebf9f9 100%);
+  width: 100%;
+}
+
+.branch-container {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0 32px;
+}
+
+/* Header */
+.branch-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-bottom: 36px;
+  gap: 24px;
+}
+
+.branch-header-left {
+  flex: 1;
+  min-width: 0;
+}
+
+.branch-eyebrow {
+  display: inline-block;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #046e6e;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(6, 148, 148, 0.18);
+  padding: 6px 14px;
+  border-radius: 999px;
+  margin-bottom: 14px;
+}
+
+.branch-title {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: clamp(30px, 3.2vw, 42px);
+  font-weight: 700;
+  color: #073a3a;
+  letter-spacing: -0.015em;
+  margin: 0 0 8px 0;
+  line-height: 1.2;
+}
+
+.branch-subtitle {
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 16px;
+  color: #3f6666;
+  margin: 0;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+/* View All button */
+.branch-view-all-btn {
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  background: #ffffff;
+  border: 1.5px solid #b3e0e0;
+  border-radius: 999px;
+  padding: 11px 22px;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: #046e6e;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: all 0.22s ease;
+  box-shadow: 0 4px 14px rgba(6, 148, 148, 0.08);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.branch-view-all-btn:hover {
+  background: #069494;
+  border-color: #069494;
+  color: #ffffff;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(6, 148, 148, 0.24);
+}
+
+.branch-view-all-btn svg {
+  transition: transform 0.2s ease;
+}
+
+.branch-view-all-btn:hover svg {
+  transform: translateX(3px);
+}
+
+/* Cards Grid */
+.branch-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 24px;
+}
+
+.branch-cards-grid.is-expanded {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+/* Store Card */
+.branch-card {
+  background: #ffffff;
+  border-radius: 24px;
+  padding: 14px;
+  box-shadow: 0 10px 30px -8px rgba(6, 110, 110, 0.12), 0 2px 6px rgba(0, 0, 0, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.28s ease, border-color 0.28s ease;
+  text-align: left;
+  outline: none;
+}
+
+.branch-card:hover,
+.branch-card:focus-visible {
+  transform: translateY(-6px);
+  box-shadow: 0 22px 42px -10px rgba(6, 148, 148, 0.24);
+  border-color: #0ab8b8;
+}
+
+.branch-card.is-chosen {
+  border-color: #069494;
+  box-shadow: 0 0 0 2px rgba(6, 148, 148, 0.18), 0 16px 34px -8px rgba(6, 148, 148, 0.2);
+}
+
+/* Media */
+.branch-card-media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 11;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #eaf5f5;
+}
+
+.branch-card-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.45s ease;
+}
+
+.branch-card:hover .branch-card-img {
+  transform: scale(1.06);
+}
+
+.branch-card-badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #059669;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 11px;
+  border-radius: 999px;
+  backdrop-filter: blur(6px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.branch-card-badge.is-chosen {
+  background: rgba(6, 148, 148, 0.94);
+  color: #ffffff;
+}
+
+.branch-dist-badge {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  background: rgba(15, 41, 41, 0.84);
+  color: #ffffff;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 11px;
+  border-radius: 999px;
+  backdrop-filter: blur(6px);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
+  max-width: calc(100% - 20px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.branch-dist-badge.is-nearest {
+  background: linear-gradient(135deg, #046e6e 0%, #0ab8b8 100%);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  box-shadow: 0 4px 14px rgba(6, 148, 148, 0.4);
+}
+
+/* Body */
+.branch-card-body {
+  padding: 16px 6px 6px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.branch-card-name {
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 18.5px;
+  font-weight: 700;
+  color: #0f2929;
+  line-height: 1.3;
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  letter-spacing: -0.01em;
+}
+
+.branch-card-area {
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 14px;
+  color: #527373;
+  margin: 6px 0 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 400;
+}
+
+.branch-card-area svg {
+  color: #08b2b2;
+  flex-shrink: 0;
+}
+
+.branch-card-area span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Footer row inside card */
+.branch-card-footer {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid #eef6f6;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.branch-card-meta {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.branch-card-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.branch-star-icon {
+  color: #f59e0b;
+  font-size: 15px;
+  line-height: 1;
+}
+
+.branch-rating-score {
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #0f2929;
+}
+
+.branch-meta-dot {
+  color: #cbd5e1;
+  font-size: 12px;
+}
+
+.branch-card-hours {
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  color: #64748b;
+  white-space: nowrap;
+}
+
+/* Circular Arrow Button */
+.branch-circle-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #e6f6f6;
+  color: #069494;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all 0.24s ease;
+}
+
+.branch-circle-btn svg {
+  transition: transform 0.2s ease;
+}
+
+.branch-card:hover .branch-circle-btn {
+  background: #069494;
+  color: #ffffff;
+  transform: scale(1.08);
+  box-shadow: 0 6px 16px rgba(6, 148, 148, 0.28);
+}
+
+.branch-card:hover .branch-circle-btn svg {
+  transform: translateX(2px);
+}
+
+/* Responsive */
+@media (max-width: 1180px) {
+  .branch-cards-grid,
+  .branch-cards-grid.is-expanded {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+  }
+}
+
+@media (max-width: 600px) {
+  .branch-section-wrap {
+    padding: 48px 0 56px;
+  }
+  .branch-container {
+    padding: 0 16px;
+  }
+  .branch-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .branch-cards-grid,
+  .branch-cards-grid.is-expanded {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+}

@@ -1,0 +1,400 @@
+/* ==========================================================================
+   ShipperPortalPage.css — Isolated Portal for giatsaytienloi Delivery Shippers
+   ========================================================================== */
+
+.shp-page {
+  min-height: 100vh;
+  background: linear-gradient(180deg, #e0f5f5 0%, #f3fbfb 50%, #f9fefe 100%);
+  padding: 28px 0 64px;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  color: #0f2929;
+}
+
+.shp-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+/* Header Banner */
+.shp-header {
+  background: linear-gradient(135deg, #046e6e 0%, #069494 60%, #0ab8b8 100%);
+  color: #ffffff;
+  border-radius: 24px;
+  padding: 24px 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  box-shadow: 0 18px 36px -14px rgba(4, 110, 110, 0.36);
+  margin-bottom: 22px;
+}
+
+.shp-eyebrow {
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #b5f5f5;
+  margin-bottom: 4px;
+}
+
+.shp-title {
+  margin: 0 0 6px;
+  font-size: clamp(22px, 2.8vw, 30px);
+  font-weight: 800;
+}
+
+.shp-meta {
+  font-size: 13.5px;
+  color: rgba(255, 255, 255, 0.9);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.shp-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.shp-hbtn {
+  border: 1.5px solid rgba(255, 255, 255, 0.4);
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  padding: 9px 16px;
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.shp-hbtn:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.shp-hbtn.danger {
+  background: rgba(220, 38, 38, 0.9);
+  border-color: transparent;
+}
+
+.shp-hbtn.danger:hover {
+  background: #dc2626;
+}
+
+/* KPI Strip */
+.shp-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.shp-kpi {
+  background: #ffffff;
+  border-radius: 18px;
+  padding: 18px 20px;
+  border: 1px solid #d5ebeb;
+  box-shadow: 0 8px 24px -14px rgba(4, 110, 110, 0.14);
+}
+
+.shp-kpi-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #527373;
+  margin-bottom: 4px;
+}
+
+.shp-kpi-val {
+  font-size: 28px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Alert */
+.shp-alert {
+  padding: 12px 16px;
+  border-radius: 14px;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.shp-alert.ok {
+  background: #dcfce7;
+  color: #065f46;
+  border: 1px solid #a7f3d0;
+}
+
+.shp-alert.err {
+  background: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #fecaca;
+}
+
+/* Toolbar */
+.shp-panel {
+  background: #ffffff;
+  border-radius: 24px;
+  border: 1px solid #d2e7e7;
+  padding: 20px;
+  box-shadow: 0 14px 36px -16px rgba(4, 110, 110, 0.14);
+}
+
+.shp-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.shp-tab {
+  border: 1.5px solid #d5ebeb;
+  background: #f4fbfb;
+  color: #355e5e;
+  padding: 9px 16px;
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.shp-tab.active {
+  background: #069494;
+  border-color: #069494;
+  color: #ffffff;
+}
+
+.shp-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.shp-input,
+.shp-select {
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1.5px solid #d5ebeb;
+  background: #f9fcfc;
+  font-family: inherit;
+  font-size: 13.5px;
+  color: #0f2929;
+  outline: none;
+}
+
+.shp-input {
+  flex: 1 1 240px;
+}
+
+.shp-input:focus,
+.shp-select:focus {
+  border-color: #069494;
+  background: #ffffff;
+}
+
+/* Orders List */
+.shp-list {
+  display: grid;
+  gap: 16px;
+}
+
+.shp-card {
+  border: 1.5px solid #d8eded;
+  border-radius: 20px;
+  padding: 18px;
+  background: #fcffff;
+  display: grid;
+  gap: 14px;
+}
+
+.shp-card.is-mine {
+  border-color: #0ab8b8;
+  background: #f5fcfc;
+}
+
+.shp-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.shp-code-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.shp-code {
+  font-size: 16px;
+  font-weight: 800;
+  color: #046e6e;
+  font-family: ui-monospace, Consolas, monospace;
+}
+
+.shp-badge {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+.shp-store-chip {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #e6f6f6;
+  color: #046e6e;
+}
+
+.shp-info {
+  font-size: 13.5px;
+  color: #334155;
+  line-height: 1.55;
+}
+
+.shp-info a {
+  color: #069494;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.shp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.shp-btn {
+  border: none;
+  border-radius: 12px;
+  padding: 10px 16px;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.shp-btn.primary {
+  background: linear-gradient(135deg, #069494 0%, #046e6e 100%);
+  color: #ffffff;
+  box-shadow: 0 5px 14px rgba(6, 148, 148, 0.26);
+}
+
+.shp-btn.secondary {
+  background: #e6f6f6;
+  color: #046e6e;
+  border: 1px solid #b3e0e0;
+}
+
+.shp-btn.success {
+  background: #059669;
+  color: #ffffff;
+}
+
+.shp-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+/* Photo Proof Upload Grid */
+.shp-photos {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed #cde5e5;
+}
+
+.shp-photo-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.shp-photo-label {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #046e6e;
+}
+
+.shp-upload-zone {
+  height: 98px;
+  border-radius: 14px;
+  border: 1.5px dashed #8fd3d3;
+  background: #f2fbfb;
+  color: #046e6e;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: center;
+  padding: 8px;
+}
+
+.shp-upload-zone:hover {
+  background: #e6f7f7;
+  border-color: #069494;
+}
+
+.shp-upload-zone input {
+  display: none;
+}
+
+.shp-preview {
+  position: relative;
+  height: 98px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid #bce2e2;
+}
+
+.shp-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.shp-preview button {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  border: none;
+  border-radius: 999px;
+  background: rgba(220, 38, 38, 0.92);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 9px;
+  cursor: pointer;
+}
+
+@media (max-width: 720px) {
+  .shp-kpis,
+  .shp-photos {
+    grid-template-columns: 1fr;
+  }
+  .shp-header {
+    padding: 20px;
+  }
+}
