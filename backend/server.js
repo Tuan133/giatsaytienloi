@@ -98,6 +98,7 @@ if (KNOWN_LEAKED.includes(process.env.JWT_SECRET) || KNOWN_LEAKED.includes(proce
 }
 
 const app = express();
+app.set('trust proxy', 1); // Cần thiết khi chạy sau reverse proxy (Render, Nginx, Cloudflare)
 const PORT = process.env.PORT || 5001;
 
 // 2. Bảo mật HTTP Headers (Helmet)
