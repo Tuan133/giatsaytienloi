@@ -36,7 +36,7 @@ const AboutPage = () => {
         </svg>
       ),
       title: 'Tiện Lợi',
-      desc: 'Giao nhận miễn phí tận nơi trong 24 giờ — giải quyết việc giặt ủi nhẹ nhàng.'
+      desc: 'Giao nhận tận nơi - giải quyết việc giặt ủi nhẹ nhàng.'
     },
     {
       icon: (
