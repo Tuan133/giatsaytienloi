@@ -621,8 +621,8 @@ const StorePage = () => {
         setResult({
           type: 'err',
           text: isVi
-            ? `Khung giờ cố định (${formatMin(scheduleMeta.fixedStartMin)}) hôm nay đã qua. Vui lòng chọn Giao siêu tốc hoặc đổi sang Ngày mai!`
-            : 'Today fixed pickup slot has passed. Please select Express or pick tomorrow!',
+            ? `Giao thường trong 1 ngày (${formatMin(scheduleMeta.fixedStartMin)}) hôm nay đã qua. Vui lòng chọn Giao siêu tốc hoặc đổi sang Ngày mai!`
+            : 'Today standard 1-day delivery slot has passed. Please select Express or pick tomorrow!',
         });
         return;
       }
@@ -968,7 +968,7 @@ const StorePage = () => {
                     onClick={() => setTimeMode('fixed')}
                   >
                     <div className="sp-time-card-head">
-                      <strong>{isVi ? 'Khung giờ cố định' : 'Fixed schedule'}</strong>
+                      <strong>{isVi ? 'Giao thường trong 1 ngày' : 'Standard 1-day delivery'}</strong>
                       <span className="sp-time-badge">
                         {!scheduleMeta.isFixedAvailable
                           ? isVi
@@ -1008,8 +1008,8 @@ const StorePage = () => {
                   <div className="sp-tomorrow-tip">
                     <span>
                       {isVi
-                        ? `Khung cố định (${storeFixedSlot}) hôm nay đã qua.`
-                        : `Today's fixed slot (${storeFixedSlot}) has passed.`}
+                        ? `Giao thường trong 1 ngày (${storeFixedSlot}) hôm nay đã qua.`
+                        : `Today's standard 1-day slot (${storeFixedSlot}) has passed.`}
                     </span>
                     <button
                       type="button"
