@@ -65,7 +65,6 @@ const RegisterPage = () => {
   const navigate   = useNavigate();
   const location   = useLocation();
   const { register } = useAuth();
-  const from = location.state?.from;
 
   const [form, setForm] = useState({
     accountType: 'CUSTOMER',
@@ -129,8 +128,8 @@ const RegisterPage = () => {
         setSuccess('Đăng ký tài khoản Shipper thành công! Đang chuyển tới cổng giao nhận...');
         setTimeout(() => navigate('/shipper-portal', { replace: true }), 1200);
       } else {
-        setSuccess('Tạo tài khoản thành công! Đang chuyển hướng...');
-        setTimeout(() => navigate(from || '/track-order', { replace: true }), 1200);
+        setSuccess('Tạo tài khoản thành công! Đang chuyển hướng về trang chủ...');
+        setTimeout(() => navigate('/', { replace: true }), 1200);
       }
     } catch (err) {
       setError(err.message || 'Đã có lỗi xảy ra. Vui lòng thử lại!');
