@@ -79,6 +79,47 @@ export const matchesFilter = (doc, filter = {}) => {
   return true;
 };
 
+const WHERE_PRIORITY = [
+  'orderCode',
+  'email',
+  'userId',
+  'bookingId',
+  'storeId',
+  'shipperId',
+  'sessionId',
+  'role',
+  'status',
+  'approvalStatus',
+  'isActive',
+];
+
+const isScalarWhereValue = (val) =>
+  typeof val === 'string' || typeof val === 'number' || typeof val === 'boolean';
+
+const extractFirestoreWhere = (filter = {}) => {
+  if (!filter || typeof filter !== 'object' || Array.isArray(filter)) return null;
+  if ('$or' in filter || '$and' in filter) return null;
+
+  for (const field of WHERE_PRIORITY) {
+    if (field in filter && isScalarWhereValue(filter[field])) {
+      return { field, value: filter[field] };
+    }
+  }
+  for (const [field, val] of Object.entries(filter)) {
+    if (!field.startsWith('$') && isScalarWhereValue(val)) {
+      return { field, value: val };
+    }
+  }
+  return null;
+};
+
+const getSelectIncludes = (selectStr) => {
+  if (!selectStr) return null;
+  const parts = selectStr.trim().split(/\s+/).filter(Boolean);
+  const includes = parts.filter((p) => !p.startsWith('-'));
+  return includes.length > 0 ? includes : null;
+};
+
 const applySelect = (doc, selectStr) => {
   if (!selectStr || !doc) return doc;
   const parts = selectStr.trim().split(/\s+/).filter(Boolean);
@@ -114,7 +155,13 @@ export class QueryBuilder {
   limit(n) { this._limit = Number(n) || null; return this; }
   select(str) { this._select = str; return this; }
   async exec() {
-    let items = await this._runFn();
+    let items = await this._runFn({
+      single: this._single,
+      sort: this._sort,
+      limit: this._limit,
+      skip: this._skip,
+      selectIncludes: getSelectIncludes(this._select),
+    });
     if (this._sort) {
       const entries = Object.entries(this._sort);
       items = [...items].sort((a, b) => {
@@ -170,9 +217,36 @@ export const createFirestoreModel = (collectionName, options = {}) => {
     return target;
   };
 
-  const fetchAll = async () => {
-    const snap = await col().get();
-    return snap.docs.map((d) => normalizeDoc(d, attach));
+  const fetchMatching = async (filter = {}, opts = {}) => {
+    let query = col();
+    const whereCandidate = extractFirestoreWhere(filter);
+    if (whereCandidate) {
+      query = query.where(whereCandidate.field, '==', whereCandidate.value);
+    }
+
+    const filterKeys = filter && typeof filter === 'object' ? Object.keys(filter) : [];
+    const hasExactSingleWhere =
+      Boolean(whereCandidate) &&
+      filterKeys.length === 1 &&
+      filterKeys[0] === whereCandidate.field;
+
+    if (Array.isArray(opts.selectIncludes) && opts.selectIncludes.length > 0) {
+      const canPushSelect =
+        filterKeys.length === 0 ||
+        (hasExactSingleWhere && opts.selectIncludes.includes(whereCandidate.field)) ||
+        filterKeys.every((k) => !k.startsWith('$') && opts.selectIncludes.includes(k));
+      if (canPushSelect && typeof query.select === 'function') {
+        query = query.select(...opts.selectIncludes);
+      }
+    }
+
+    if (opts.single && !opts.sort && (hasExactSingleWhere || filterKeys.length === 0)) {
+      query = query.limit(1);
+    }
+
+    const snap = await query.get();
+    const docs = snap.docs.map((d) => normalizeDoc(d, attach));
+    return filterKeys.length > 0 ? docs.filter((d) => matchesFilter(d, filter)) : docs;
   };
 
   return {
@@ -213,22 +287,24 @@ export const createFirestoreModel = (collectionName, options = {}) => {
     },
 
     findOne(filter = {}) {
-      return new QueryBuilder(async () => {
-        const all = await fetchAll();
-        return all.filter((d) => matchesFilter(d, filter));
-      }, true);
+      return new QueryBuilder((opts) => fetchMatching(filter, opts), true);
     },
 
     find(filter = {}) {
-      return new QueryBuilder(async () => {
-        const all = await fetchAll();
-        return all.filter((d) => matchesFilter(d, filter));
-      }, false);
+      return new QueryBuilder((opts) => fetchMatching(filter, opts), false);
     },
 
     async countDocuments(filter = {}) {
-      const all = await fetchAll();
-      return all.filter((d) => matchesFilter(d, filter)).length;
+      const f = filter && typeof filter === 'object' ? filter : {};
+      const keys = Object.keys(f);
+      if (keys.length === 0 && typeof col().count === 'function') {
+        const aggSnap = await col().count().get();
+        return Number(aggSnap.data()?.count || 0);
+      }
+      const hasComplexLogical = '$or' in f || '$and' in f;
+      const selectIncludes = !hasComplexLogical && keys.length > 0 ? keys : null;
+      const docs = await fetchMatching(f, { selectIncludes });
+      return docs.length;
     },
 
     findByIdAndUpdate(id, update = {}, _opts = {}) {

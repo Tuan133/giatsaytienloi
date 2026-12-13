@@ -45,9 +45,18 @@ const User = {
     return Model.create(data);
   },
 
-  findById(id) {
+  findById(id, roleHint = null) {
     return new QueryBuilder(async () => {
       if (!id) return [];
+      if (roleHint) {
+        const HintedModel = getModelByRole(roleHint);
+        const hintedDoc = await HintedModel.findById(id);
+        if (hintedDoc) return [hintedDoc];
+        const rest = ALL_ACCOUNT_MODELS.filter((M) => M !== HintedModel);
+        const fallbackResults = await Promise.all(rest.map((M) => M.findById(id)));
+        const fallbackDoc = fallbackResults.find(Boolean);
+        return fallbackDoc ? [fallbackDoc] : [];
+      }
       const results = await Promise.all(ALL_ACCOUNT_MODELS.map((M) => M.findById(id)));
       const found = results.find(Boolean);
       return found ? [found] : [];
@@ -75,6 +84,16 @@ const User = {
     const models = getModelsForFilter(filter);
     const counts = await Promise.all(models.map((M) => M.countDocuments(filter)));
     return counts.reduce((sum, n) => sum + n, 0);
+  },
+
+  async countSummary() {
+    const [customers, shippers, stores, admins] = await Promise.all(
+      ALL_ACCOUNT_MODELS.map((M) => M.countDocuments())
+    );
+    return {
+      totalCustomers: customers,
+      totalUsers: customers + shippers + stores + admins,
+    };
   },
 
   findByIdAndUpdate(id, update = {}, opts = {}) {

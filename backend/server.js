@@ -261,20 +261,6 @@ const isOwnedByStore = (doc, user) => {
   return false;
 };
 
-const buildCustomerBookingsFilter = (user) => ({
-  $or: [
-    { userId: user._id },
-    ...(user.email
-      ? [
-          {
-            userId: null,
-            email: { $regex: new RegExp(`^${escapeRegex(user.email)}$`, 'i') },
-          },
-        ]
-      : []),
-  ],
-});
-
 const isBookingOwnedByCustomer = (booking, user) => {
   if (!booking || !user) return false;
   if (booking.userId) return booking.userId === user._id;
@@ -283,6 +269,52 @@ const isBookingOwnedByCustomer = (booking, user) => {
       user.email &&
       booking.email.toLowerCase() === user.email.toLowerCase()
   );
+};
+
+const findUserByEmail = async (rawEmail) => {
+  const email = String(rawEmail || '').trim().toLowerCase();
+  if (!email) return null;
+  const exact = await User.findOne({ email });
+  if (exact) return exact;
+  return User.findOne({
+    email: { $regex: new RegExp(`^${escapeRegex(email)}$`, 'i') },
+  });
+};
+
+const findBookingByOrderCode = async (rawCode) => {
+  const cleanCode = String(rawCode || '').trim();
+  if (!cleanCode) return null;
+  const upperCode = cleanCode.toUpperCase();
+  const exact = await Booking.findOne({ orderCode: upperCode });
+  if (exact) return exact;
+  return Booking.findOne({
+    orderCode: { $regex: new RegExp(`^${escapeRegex(cleanCode)}$`, 'i') },
+  });
+};
+
+const fetchCustomerOwnedBookings = async (user) => {
+  if (!user) return [];
+  const lowerEmail = user.email ? String(user.email).trim().toLowerCase() : '';
+  const [byUserId, byEmail] = await Promise.all([
+    user._id ? Booking.find({ userId: user._id }) : Promise.resolve([]),
+    lowerEmail ? Booking.find({ email: lowerEmail }) : Promise.resolve([]),
+  ]);
+
+  const seen = new Set();
+  const merged = [];
+  for (const b of [...byUserId, ...byEmail]) {
+    if (!b || seen.has(b._id)) continue;
+    seen.add(b._id);
+    if (isBookingOwnedByCustomer(b, user)) {
+      merged.push(b);
+    }
+  }
+  merged.sort((a, b) => {
+    const av = a.createdAt || '';
+    const bv = b.createdAt || '';
+    return av < bv ? 1 : av > bv ? -1 : 0;
+  });
+  return merged;
 };
 
 const formatShipperLabel = (rawName) => {
@@ -331,9 +363,7 @@ app.post('/api/auth/register', authLimiter, validate(registerSchema), async (req
     const { name, password, phone, accountType, storeName, storeAddress } = req.body;
     const email = String(req.body.email || '').trim().toLowerCase();
 
-    const existingUser = await User.findOne({
-      email: { $regex: new RegExp(`^${escapeRegex(email)}$`, 'i') },
-    });
+    const existingUser = await findUserByEmail(email);
     if (existingUser) {
       return res.status(409).json({ success: false, message: 'Email này đã được sử dụng!' });
     }
@@ -402,9 +432,7 @@ app.post('/api/auth/login', authLimiter, validate(loginSchema), async (req, res,
     const password = req.body.password;
     const email = String(req.body.email || '').trim().toLowerCase();
 
-    const user = await User.findOne({
-      email: { $regex: new RegExp(`^${escapeRegex(email)}$`, 'i') },
-    });
+    const user = await findUserByEmail(email);
     if (!user || !(await user.matchPassword(password))) {
       return res.status(401).json({ success: false, message: 'Email hoặc mật khẩu không chính xác!' });
     }
@@ -646,9 +674,7 @@ app.post('/api/auth/forgot-password', authLimiter, async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Vui lòng nhập địa chỉ Gmail hợp lệ!' });
     }
 
-    const user = await User.findOne({
-      email: { $regex: new RegExp(`^${escapeRegex(email)}$`, 'i') },
-    });
+    const user = await findUserByEmail(email);
     if (!user) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy tài khoản nào đăng ký với email này!' });
     }
@@ -700,9 +726,7 @@ app.post('/api/admin/users', protect, authorize('ADMIN'), validate(adminCreateUs
     const { name, password, phone, role, storeId, storeName, storeAddress } = req.body;
     const email = String(req.body.email || '').trim().toLowerCase();
 
-    const existingUser = await User.findOne({
-      email: { $regex: new RegExp(`^${escapeRegex(email)}$`, 'i') },
-    });
+    const existingUser = await findUserByEmail(email);
     if (existingUser) {
       return res.status(409).json({ success: false, message: 'Email này đã được sử dụng!' });
     }
@@ -759,12 +783,12 @@ app.get('/api/admin/users', protect, authorize('ADMIN'), async (req, res, next) 
     const pageNum = Math.max(1, parseInt(page, 10) || 1);
     const limitNum = Math.min(100, Math.max(1, parseInt(limit, 10) || 50));
 
-    const total = await User.countDocuments(filter);
-    const users = await User.find(filter)
+    const allMatched = await User.find(filter)
       .select('-password -refreshToken')
-      .sort({ createdAt: -1 })
-      .skip((pageNum - 1) * limitNum)
-      .limit(limitNum);
+      .sort({ createdAt: -1 });
+    const total = allMatched.length;
+    const start = (pageNum - 1) * limitNum;
+    const users = allMatched.slice(start, start + limitNum);
 
     res.json({
       success: true,
@@ -1033,15 +1057,15 @@ app.get('/api/bookings/my-orders', protect, authorize('CUSTOMER'), async (req, r
     const { page = 1, limit = 10, status } = req.query;
     const pageNum = Math.max(1, parseInt(page, 10) || 1);
     const limitNum = Math.min(100, Math.max(1, parseInt(limit, 10) || 10));
-    const filter = buildCustomerBookingsFilter(req.user);
 
-    if (status) filter.status = status;
+    let matched = await fetchCustomerOwnedBookings(req.user);
+    if (status) {
+      matched = matched.filter((b) => b.status === status);
+    }
 
-    const total = await Booking.countDocuments(filter);
-    const bookings = await Booking.find(filter)
-      .sort({ createdAt: -1 })
-      .skip((pageNum - 1) * limitNum)
-      .limit(limitNum);
+    const total = matched.length;
+    const start = (pageNum - 1) * limitNum;
+    const bookings = matched.slice(start, start + limitNum);
 
     res.json({
       success: true,
@@ -1064,9 +1088,7 @@ app.get('/api/bookings/my-orders', protect, authorize('CUSTOMER'), async (req, r
 app.get('/api/bookings/:orderCode/track', async (req, res, next) => {
   try {
     const rawCode = (req.params.orderCode || '').trim();
-    const booking = await Booking.findOne({
-      orderCode: { $regex: new RegExp(`^${escapeRegex(rawCode)}$`, 'i') }
-    });
+    const booking = await findBookingByOrderCode(rawCode);
     if (!booking) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy đơn hàng với mã này!' });
     }
@@ -1159,9 +1181,7 @@ const safeSecretEquals = (provided, expected) => {
 app.get('/api/bookings/:orderCode/payment-status', async (req, res, next) => {
   try {
     const rawCode = (req.params.orderCode || '').trim();
-    const booking = await Booking.findOne({
-      orderCode: { $regex: new RegExp(`^${escapeRegex(rawCode)}$`, 'i') }
-    });
+    const booking = await findBookingByOrderCode(rawCode);
     if (!booking) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy đơn hàng!' });
     }
@@ -1179,9 +1199,7 @@ app.get('/api/bookings/:orderCode/payment-status', async (req, res, next) => {
 app.post('/api/bookings/:orderCode/customer-confirm-transfer', async (req, res, next) => {
   try {
     const rawCode = (req.params.orderCode || '').trim();
-    const booking = await Booking.findOne({
-      orderCode: { $regex: new RegExp(`^${escapeRegex(rawCode)}$`, 'i') }
-    });
+    const booking = await findBookingByOrderCode(rawCode);
     if (!booking) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy đơn hàng!' });
     }
@@ -1295,9 +1313,7 @@ app.post('/api/payments/webhook', async (req, res, next) => {
       const orderCode = extractOrderCodeFromTransferContent(tx.content);
       if (!orderCode) continue;
 
-      const booking = await Booking.findOne({
-        orderCode: { $regex: new RegExp(`^${escapeRegex(orderCode)}$`, 'i') }
-      });
+      const booking = await findBookingByOrderCode(orderCode);
       if (!booking) continue;
 
       const expectedAmount = Number(booking.totalAmount || booking.shippingFee || 0);
@@ -1346,11 +1362,10 @@ app.get('/api/bookings', protect, authorize('ADMIN', 'STAFF'), async (req, res, 
     const pageNum = Math.max(1, parseInt(page, 10) || 1);
     const limitNum = Math.min(100, Math.max(1, parseInt(limit, 10) || 20));
 
-    const total = await Booking.countDocuments(filter);
-    const bookings = await Booking.find(filter)
-      .sort({ createdAt: -1 })
-      .skip((pageNum - 1) * limitNum)
-      .limit(limitNum);
+    const allMatched = await Booking.find(filter).sort({ createdAt: -1 });
+    const total = allMatched.length;
+    const start = (pageNum - 1) * limitNum;
+    const bookings = allMatched.slice(start, start + limitNum);
 
     res.json({
       success: true,
@@ -1540,7 +1555,29 @@ app.get('/api/shipper/bookings', protect, authorize('SHIPPER', 'ADMIN'), async (
     if (status) filter.status = status;
     if (mine === 'true') filter.shipperId = req.user._id;
 
-    const rawBookings = await Booking.find(filter).sort({ createdAt: -1 }).limit(200);
+    let rawBookings;
+    if (req.user.role === 'SHIPPER' && mine !== 'true' && !filter.shipperId) {
+      const [mineList, unassignedList] = await Promise.all([
+        Booking.find({ ...filter, shipperId: req.user._id }),
+        Booking.find({ ...filter, shipperId: '' }),
+      ]);
+      const seen = new Set();
+      rawBookings = [];
+      for (const b of [...mineList, ...unassignedList]) {
+        if (!b || seen.has(b._id)) continue;
+        seen.add(b._id);
+        rawBookings.push(b);
+      }
+      rawBookings.sort((a, b) => {
+        const av = a.createdAt || '';
+        const bv = b.createdAt || '';
+        return av < bv ? 1 : av > bv ? -1 : 0;
+      });
+      rawBookings = rawBookings.slice(0, 200);
+    } else {
+      rawBookings = await Booking.find(filter).sort({ createdAt: -1 }).limit(200);
+    }
+
     // Mỗi Shipper chỉ thấy: (1) đơn của riêng mình, và (2) đơn mới chưa có shipper nào nhận
     const bookings =
       req.user.role === 'SHIPPER'
@@ -1768,11 +1805,10 @@ app.get('/api/contact', protect, authorize('ADMIN', 'STORE', 'STAFF'), async (re
     const pageNum = Math.max(1, parseInt(page, 10) || 1);
     const limitNum = Math.min(100, Math.max(1, parseInt(limit, 10) || 20));
 
-    const total = await Contact.countDocuments(filter);
-    const contacts = await Contact.find(filter)
-      .sort({ createdAt: -1 })
-      .skip((pageNum - 1) * limitNum)
-      .limit(limitNum);
+    const allMatched = await Contact.find(filter).sort({ createdAt: -1 });
+    const total = allMatched.length;
+    const start = (pageNum - 1) * limitNum;
+    const contacts = allMatched.slice(start, start + limitNum);
 
     res.json({
       success: true,
@@ -2121,8 +2157,17 @@ app.get('/api/admin/dashboard', protect, authorize('ADMIN', 'STAFF'), async (req
     const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
     const monthEnd   = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
 
-    // --- Thống kê Đơn hàng & Doanh thu ---
-    const allBookings = await Booking.find();
+    // --- Truy vấn nhẹ 1 lần song song thay vì quét lặp nhiều lần ---
+    const [allBookings, allContacts, userSummary] = await Promise.all([
+      Booking.find()
+        .select('status createdAt paymentAmountPaid totalAmount shippingFee paymentStatus paymentConfirmedAt orderCode firstName lastName serviceType')
+        .sort({ createdAt: -1 }),
+      Contact.find()
+        .select('status name email subject createdAt')
+        .sort({ createdAt: -1 }),
+      User.countSummary(),
+    ]);
+
     const inRange = (d, start, end) => {
       const dt = new Date(d);
       return dt >= start && dt <= end;
@@ -2156,30 +2201,14 @@ app.get('/api/admin/dashboard', protect, authorize('ADMIN', 'STAFF'), async (req
     const revenueThisMonth = [{ total: sumRevenue(revenueEligible.filter((b) => inRange(revenueDate(b), monthStart, monthEnd))) }];
     const revenueTotal = [{ total: sumRevenue(revenueEligible) }];
 
-    // --- Thống kê Liên hệ ---
-    const [totalContacts, pendingContacts, processedContacts] = await Promise.all([
-      Contact.countDocuments(),
-      Contact.countDocuments({ status: 'PENDING' }),
-      Contact.countDocuments({ status: 'PROCESSED' })
-    ]);
+    const totalContacts = allContacts.length;
+    const pendingContactsList = allContacts.filter((c) => c.status === 'PENDING');
+    const pendingContacts = pendingContactsList.length;
+    const processedContacts = allContacts.filter((c) => c.status === 'PROCESSED').length;
 
-    // --- Thống kê Người dùng ---
-    const [totalUsers, totalCustomers] = await Promise.all([
-      User.countDocuments(),
-      User.countDocuments({ role: 'CUSTOMER' })
-    ]);
-
-    // --- 5 đơn hàng mới nhất ---
-    const recentBookings = await Booking.find()
-      .sort({ createdAt: -1 })
-      .limit(5)
-      .select('orderCode firstName lastName serviceType status createdAt');
-
-    // --- 5 liên hệ chưa xử lý mới nhất ---
-    const recentPendingContacts = await Contact.find({ status: 'PENDING' })
-      .sort({ createdAt: -1 })
-      .limit(5)
-      .select('name email subject createdAt');
+    const { totalUsers, totalCustomers } = userSummary;
+    const recentBookings = allBookings.slice(0, 5);
+    const recentPendingContacts = pendingContactsList.slice(0, 5);
 
     res.json({
       success: true,
@@ -2231,6 +2260,7 @@ app.get('/api/admin/dashboard', protect, authorize('ADMIN', 'STAFF'), async (req
  */
 app.get('/api/stores', async (req, res, next) => {
   try {
+    res.set('Cache-Control', 'public, max-age=15, stale-while-revalidate=30');
     const now = Date.now();
     if (publicApiCache.stores.data && publicApiCache.stores.expiresAt > now) {
       return res.json({ success: true, data: publicApiCache.stores.data });
@@ -2246,7 +2276,7 @@ app.get('/api/stores', async (req, res, next) => {
       createdAt: u.createdAt,
     }));
 
-    publicApiCache.stores = { data, expiresAt: now + 15000 };
+    publicApiCache.stores = { data, expiresAt: now + 30000 };
 
     res.json({ success: true, data });
   } catch (error) {
@@ -2276,6 +2306,7 @@ const bookingMatchesTargetStore = (booking, storeIdParam, storeDoc) => {
  */
 app.get('/api/stores/:storeId/reviews', async (req, res, next) => {
   try {
+    res.set('Cache-Control', 'public, max-age=15, stale-while-revalidate=30');
     const { storeId } = req.params;
     const storeDoc = await findStoreByIdentifier(storeId);
     const allReviews = await Review.find().sort({ createdAt: -1 });
@@ -2306,7 +2337,7 @@ app.get('/api/stores/:storeId/review-eligibility', protect, authorize('CUSTOMER'
   try {
     const { storeId } = req.params;
     const storeDoc = await findStoreByIdentifier(storeId);
-    const myBookings = await Booking.find(buildCustomerBookingsFilter(req.user)).sort({ createdAt: -1 });
+    const myBookings = await fetchCustomerOwnedBookings(req.user);
 
     const storeBookings = myBookings.filter((b) => bookingMatchesTargetStore(b, storeId, storeDoc));
     const completed = storeBookings.filter((b) => b.status === 'COMPLETED');
@@ -2424,6 +2455,7 @@ app.post('/api/reviews', protect, authorize('CUSTOMER'), async (req, res, next) 
 
 app.get('/api/services', async (req, res) => {
   try {
+    res.set('Cache-Control', 'public, max-age=120, stale-while-revalidate=300');
     const now = Date.now();
     if (publicApiCache.services.data && publicApiCache.services.expiresAt > now) {
       return res.json({
@@ -2433,7 +2465,7 @@ app.get('/api/services', async (req, res) => {
       });
     }
     const services = await Service.find({ isActive: true }).sort({ order: 1 });
-    publicApiCache.services = { data: services, expiresAt: now + 60000 };
+    publicApiCache.services = { data: services, expiresAt: now + 300000 };
     res.json({ success: true, count: services.length, data: services });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -2442,6 +2474,7 @@ app.get('/api/services', async (req, res) => {
 
 app.get('/api/pricing', async (req, res) => {
   try {
+    res.set('Cache-Control', 'public, max-age=120, stale-while-revalidate=300');
     const now = Date.now();
     if (publicApiCache.pricing.data && publicApiCache.pricing.expiresAt > now) {
       return res.json({ success: true, data: publicApiCache.pricing.data });
@@ -2450,7 +2483,7 @@ app.get('/api/pricing', async (req, res) => {
     if (!pricing) {
       return res.status(404).json({ success: false, message: 'Chưa có dữ liệu bảng giá' });
     }
-    publicApiCache.pricing = { data: pricing, expiresAt: now + 60000 };
+    publicApiCache.pricing = { data: pricing, expiresAt: now + 300000 };
     res.json({ success: true, data: pricing });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });

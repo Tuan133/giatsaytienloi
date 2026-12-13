@@ -55,9 +55,20 @@ export default function ShipperPortalPage() {
   useEffect(() => {
     loadBookings();
     const timer = setInterval(() => {
-      loadBookings({ silent: true });
-    }, 8000);
-    return () => clearInterval(timer);
+      if (document.visibilityState === 'visible') {
+        loadBookings({ silent: true });
+      }
+    }, 20000);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        loadBookings({ silent: true });
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }, [loadBookings]);
 
   const storeOptions = useMemo(() => {

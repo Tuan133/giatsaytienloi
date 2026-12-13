@@ -190,15 +190,24 @@ export default function TrackOrderPage() {
     loadOrders({ silent: false });
   }, [loadOrders]);
 
-  // Tự động đồng bộ tiến độ & ảnh Shipper mỗi 12s khi đang mở trang
+  // Tự động đồng bộ tiến độ & ảnh Shipper mỗi 25s khi tab đang mở (+ cập nhật ngay khi quay lại tab)
   useEffect(() => {
     if (!isAuthenticated && !codeFromUrl) return undefined;
     const timer = setInterval(() => {
       if (document.visibilityState === 'visible') {
         loadOrders({ silent: true });
       }
-    }, 12000);
-    return () => clearInterval(timer);
+    }, 25000);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        loadOrders({ silent: true });
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }, [isAuthenticated, codeFromUrl, loadOrders]);
 
   const handleCodeLookupSubmit = (e) => {
