@@ -136,8 +136,8 @@ export const bookingSchema = z.object({
     return;
   }
 
-  // Nếu đặt cho ngày hôm nay, kiểm tra giờ nhận không nằm trong quá khứ
-  if (data.pickupDate === vnTodayStr && data.pickupTime) {
+  // Nếu đặt giao siêu tốc / hẹn giờ cho ngày hôm nay, kiểm tra giờ nhận không nằm trong quá khứ
+  if (data.deliverySpeed !== 'standard' && data.pickupDate === vnTodayStr && data.pickupTime) {
     const timeMatch = data.pickupTime.match(/(\d{1,2}):(\d{2})/);
     if (timeMatch) {
       const pickupMin = Number(timeMatch[1]) * 60 + Number(timeMatch[2]);

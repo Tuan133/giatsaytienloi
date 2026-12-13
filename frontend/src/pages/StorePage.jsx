@@ -416,17 +416,16 @@ const StorePage = () => {
     const maxExpressPickup = closeMin - MIN_EXPRESS_GAP_MIN;
 
     const earliestTodayMin = nowMin + PICKUP_LEAD_MIN;
-    const canFixedToday = earliestTodayMin <= fixedStartMin;
     const todayExpressPickups = allPoints.filter(
       (m) => m <= maxExpressPickup && m >= earliestTodayMin
     );
     const fullDayExpressPickups = allPoints.filter((m) => m <= maxExpressPickup);
 
-    const canBookToday = canFixedToday || todayExpressPickups.length > 0;
-    const minDate = canBookToday ? today : tomorrow;
+    const canBookToday = true;
+    const minDate = today;
 
     const isSelectedToday = booking.pickupDate === today;
-    const isFixedAvailable = !isSelectedToday || canFixedToday;
+    const isFixedAvailable = true;
     const expressPickupOptions = isSelectedToday ? todayExpressPickups : fullDayExpressPickups;
 
     return {
@@ -459,7 +458,6 @@ const StorePage = () => {
       }
 
       const willBeToday = nextDate === scheduleMeta.today;
-      const fixedOk = !willBeToday || (nowMin + PICKUP_LEAD_MIN <= scheduleMeta.fixedStartMin);
       const validPickups = willBeToday
         ? scheduleMeta.allPoints.filter(
             (m) => m <= scheduleMeta.closeMin - MIN_EXPRESS_GAP_MIN && m >= nowMin + PICKUP_LEAD_MIN
@@ -467,8 +465,8 @@ const StorePage = () => {
         : scheduleMeta.allPoints.filter((m) => m <= scheduleMeta.closeMin - MIN_EXPRESS_GAP_MIN);
 
       let nextMode = prev.timeMode;
-      if (nextMode === 'fixed' && !fixedOk) {
-        nextMode = validPickups.length > 0 ? 'express' : 'fixed';
+      if (nextMode === 'express' && validPickups.length === 0) {
+        nextMode = 'fixed';
       }
 
       let nextPickup = prev.expressPickup;
@@ -565,7 +563,6 @@ const StorePage = () => {
   const onContactChange = (e) => setContact((c) => ({ ...c, [e.target.name]: e.target.value }));
 
   const setTimeMode = (mode) => {
-    if (mode === 'fixed' && !scheduleMeta.isFixedAvailable) return;
     if (mode === 'express' && scheduleMeta.expressPickupOptions.length === 0) return;
     setBooking((b) => ({ ...b, timeMode: mode }));
   };
@@ -617,15 +614,6 @@ const StorePage = () => {
     }
 
     if (booking.pickupDate === freshToday) {
-      if (booking.timeMode === 'fixed' && freshNowMin + PICKUP_LEAD_MIN > scheduleMeta.fixedStartMin) {
-        setResult({
-          type: 'err',
-          text: isVi
-            ? `Giao thường trong 1 ngày (${formatMin(scheduleMeta.fixedStartMin)}) hôm nay đã qua. Vui lòng chọn Giao siêu tốc hoặc đổi sang Ngày mai!`
-            : 'Today standard 1-day delivery slot has passed. Please select Express or pick tomorrow!',
-        });
-        return;
-      }
       if (booking.timeMode === 'express' && booking.expressPickup < freshNowMin + PICKUP_LEAD_MIN) {
         setResult({
           type: 'err',
@@ -669,9 +657,13 @@ const StorePage = () => {
     setLoading(true);
     setResult(null);
     const isExpress = booking.timeMode === 'express';
+    const isFixedPassedToday =
+      booking.pickupDate === freshToday && freshNowMin + PICKUP_LEAD_MIN > scheduleMeta.fixedStartMin;
     const computedPickupTime = isExpress
       ? `Siêu tốc: ${formatMin(booking.expressPickup)} nhận - ${formatMin(booking.expressDelivery)} trả`
-      : storeFixedSlot;
+      : isFixedPassedToday
+        ? 'Giao trong 1 ngày (trong vòng 24 giờ)'
+        : storeFixedSlot;
 
     try {
       const res = await submitBookingAPI({
@@ -963,27 +955,20 @@ const StorePage = () => {
                 <div className="sp-time-modes">
                   <button
                     type="button"
-                    disabled={!scheduleMeta.isFixedAvailable}
-                    className={`sp-time-card${booking.timeMode === 'fixed' ? ' active' : ''}${!scheduleMeta.isFixedAvailable ? ' is-disabled' : ''}`}
+                    className={`sp-time-card${booking.timeMode === 'fixed' ? ' active' : ''}`}
                     onClick={() => setTimeMode('fixed')}
                   >
                     <div className="sp-time-card-head">
-                      <strong>{isVi ? 'Giao thường trong 1 ngày' : 'Standard 1-day delivery'}</strong>
+                      <strong>{isVi ? 'Giao trong 1 ngày' : '1-day delivery'}</strong>
                       <span className="sp-time-badge">
-                        {!scheduleMeta.isFixedAvailable
-                          ? isVi
-                            ? 'Đã qua giờ'
-                            : 'Passed'
-                          : isVi
-                          ? 'Miễn phí'
-                          : 'Free'}
+                        {isVi ? 'Miễn phí' : 'Free'}
                       </span>
                     </div>
                     <small>
-                      {!scheduleMeta.isFixedAvailable
+                      {scheduleMeta.isSelectedToday && nowMin + PICKUP_LEAD_MIN > scheduleMeta.fixedStartMin
                         ? isVi
-                          ? `Đã qua ${formatMin(scheduleMeta.fixedStartMin)} hôm nay`
-                          : `Passed ${formatMin(scheduleMeta.fixedStartMin)} today`
+                          ? 'Nhận & giao trong vòng 24 giờ'
+                          : 'Pickup & return within 24h'
                         : storeFixedSlot}
                     </small>
                   </button>
@@ -1003,30 +988,6 @@ const StorePage = () => {
                     <small>{isVi ? 'Tự chọn giờ nhận & giao (cách ≥ 4h)' : 'Custom times (min 4h apart)'}</small>
                   </button>
                 </div>
-
-                {!scheduleMeta.isFixedAvailable && (
-                  <div className="sp-tomorrow-tip">
-                    <span>
-                      {isVi
-                        ? `Giao thường trong 1 ngày (${storeFixedSlot}) hôm nay đã qua.`
-                        : `Today's standard 1-day slot (${storeFixedSlot}) has passed.`}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setBooking((b) => ({
-                          ...b,
-                          pickupDate: scheduleMeta.tomorrow,
-                          timeMode: 'fixed',
-                        }))
-                      }
-                    >
-                      {isVi
-                        ? `Đổi sang ngày mai (${formatDisplayDate(scheduleMeta.tomorrow)}) miễn phí →`
-                        : `Switch to tomorrow (${formatDisplayDate(scheduleMeta.tomorrow)}) free →`}
-                    </button>
-                  </div>
-                )}
 
                 {booking.timeMode === 'express' && (
                   <div className="sp-express-box">

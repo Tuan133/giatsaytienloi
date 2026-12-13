@@ -923,33 +923,6 @@
   line-height: 1.45;
 }
 
-.sp-tomorrow-tip {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 2px;
-  padding: 8px 12px;
-  border-radius: 11px;
-  background: #fffbeb;
-  border: 1px solid #fde68a;
-  font-size: 12.5px;
-  color: #92400e;
-}
-
-.sp-tomorrow-tip button {
-  border: none;
-  background: transparent;
-  color: #046e6e;
-  font-family: inherit;
-  font-size: 12.5px;
-  font-weight: 800;
-  cursor: pointer;
-  padding: 0;
-  text-decoration: underline;
-}
-
 .sp-time-card-head {
   display: flex;
   align-items: center;
