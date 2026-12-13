@@ -2306,7 +2306,7 @@ const bookingMatchesTargetStore = (booking, storeIdParam, storeDoc) => {
  */
 app.get('/api/stores/:storeId/reviews', async (req, res, next) => {
   try {
-    res.set('Cache-Control', 'public, max-age=15, stale-while-revalidate=30');
+    res.set('Cache-Control', 'no-cache');
     const { storeId } = req.params;
     const storeDoc = await findStoreByIdentifier(storeId);
     const allReviews = await Review.find().sort({ createdAt: -1 });

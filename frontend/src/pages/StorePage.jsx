@@ -214,6 +214,8 @@ const StorePage = () => {
   const [storeReviews, setStoreReviews] = useState([]);
   const [reviewMeta, setReviewMeta] = useState({ count: 0, averageRating: null });
   const [reviewEligibility, setReviewEligibility] = useState({ canReview: false, eligibleBookings: [], completedCount: 0 });
+  const [reviewSort, setReviewSort] = useState('BEST'); // 'BEST' | 'WORST' | 'NEWEST'
+  const [reviewFilter, setReviewFilter] = useState('ALL'); // 'ALL' | 'GOOD' | 'MEDIUM' | 'BAD'
 
   const loadStoreReviews = useCallback(async () => {
     try {
@@ -318,6 +320,8 @@ const StorePage = () => {
     setSelectedServices(pre && pre !== 'ALL' ? [pre] : []);
     setActivePhotoIdx(0);
     setResult(null);
+    setReviewSort('BEST');
+    setReviewFilter('ALL');
   }, [id, routeLocation.state?.preselectedService]);
 
   // Khôi phục dịch vụ vừa chọn sau khi đăng nhập / đăng ký quay lại tiệm
@@ -374,6 +378,44 @@ const StorePage = () => {
     [allStores, userLocation, id]
   );
   const gallery = useMemo(() => getStoreGallery(store), [store]);
+
+  const reviewStats = useMemo(() => {
+    const counts = { all: storeReviews.length, good: 0, medium: 0, bad: 0 };
+    for (const r of storeReviews) {
+      const score = Number(r?.rating) || 0;
+      if (score >= 4) counts.good += 1;
+      else if (score === 3) counts.medium += 1;
+      else if (score >= 1) counts.bad += 1;
+    }
+    return counts;
+  }, [storeReviews]);
+
+  const displayedReviews = useMemo(() => {
+    const filtered = storeReviews.filter((r) => {
+      const score = Number(r?.rating) || 0;
+      if (reviewFilter === 'GOOD') return score >= 4;
+      if (reviewFilter === 'MEDIUM') return score === 3;
+      if (reviewFilter === 'BAD') return score >= 1 && score <= 2;
+      return true;
+    });
+
+    return [...filtered].sort((a, b) => {
+      const ra = Number(a?.rating) || 0;
+      const rb = Number(b?.rating) || 0;
+      const ta = new Date(a?.createdAt || 0).getTime();
+      const tb = new Date(b?.createdAt || 0).getTime();
+
+      if (reviewSort === 'BEST') {
+        if (rb !== ra) return rb - ra;
+        return tb - ta;
+      }
+      if (reviewSort === 'WORST') {
+        if (ra !== rb) return ra - rb;
+        return tb - ta;
+      }
+      return tb - ta;
+    });
+  }, [storeReviews, reviewFilter, reviewSort]);
 
   const loadStoreContactThread = useCallback(
     async (showLoader = false) => {
@@ -1421,38 +1463,97 @@ const StorePage = () => {
           </div>
         )}
 
+        <div className="srv-controls">
+          <div className="srv-filter-group" role="tablist" aria-label={isVi ? 'Lọc theo mức đánh giá' : 'Filter reviews'}>
+            {[
+              { id: 'ALL', label: isVi ? `Tất cả (${reviewStats.all})` : `All (${reviewStats.all})` },
+              { id: 'GOOD', label: isVi ? `👍 Đánh giá tốt (${reviewStats.good})` : `👍 Good 4–5★ (${reviewStats.good})` },
+              { id: 'MEDIUM', label: isVi ? `😐 Trung bình (${reviewStats.medium})` : `😐 Fair 3★ (${reviewStats.medium})` },
+              { id: 'BAD', label: isVi ? `👎 Đánh giá xấu (${reviewStats.bad})` : `👎 Poor 1–2★ (${reviewStats.bad})` },
+            ].map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={reviewFilter === item.id}
+                className={`srv-pill${reviewFilter === item.id ? ' active' : ''}`}
+                onClick={() => setReviewFilter(item.id)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="srv-sort-group" aria-label={isVi ? 'Sắp xếp đánh giá' : 'Sort reviews'}>
+            <span className="srv-sort-label">{isVi ? 'Sắp xếp:' : 'Sort:'}</span>
+            {[
+              { id: 'BEST', label: isVi ? 'Tốt → Xấu' : 'Best → Worst' },
+              { id: 'WORST', label: isVi ? 'Xấu → Tốt' : 'Worst → Best' },
+              { id: 'NEWEST', label: isVi ? 'Mới nhất' : 'Newest' },
+            ].map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                className={`srv-sort-btn${reviewSort === opt.id ? ' active' : ''}`}
+                onClick={() => setReviewSort(opt.id)}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
         {storeReviews.length === 0 ? (
           <p style={{ color: '#64748b', fontSize: 13.5, marginTop: 16 }}>
             {isVi ? 'Chưa có đánh giá nào được gửi sau khi nhận đồ.' : 'No completed-order reviews yet.'}
           </p>
+        ) : displayedReviews.length === 0 ? (
+          <p className="srv-empty-filter">
+            {isVi ? 'Chưa có đánh giá nào thuộc mức đã chọn.' : 'No reviews match the selected filter.'}
+          </p>
         ) : (
           <div className="srv-list">
-            {storeReviews.map((rev) => (
-              <article key={rev._id} className="srv-item">
-                <div className="srv-item-top">
-                  <div className="srv-author">
-                    <div className="srv-avatar">
-                      {rev.customerAvatar ? (
-                        <img src={rev.customerAvatar} alt={rev.customerName} />
-                      ) : (
-                        (rev.customerName || 'K').charAt(0).toUpperCase()
-                      )}
+            {displayedReviews.map((rev) => {
+              const score = Math.min(5, Math.max(1, Number(rev.rating) || 5));
+              const sentiment =
+                score >= 4
+                  ? { cls: 'is-good', text: isVi ? 'Đánh giá tốt' : 'Good' }
+                  : score === 3
+                  ? { cls: 'is-medium', text: isVi ? 'Trung bình' : 'Average' }
+                  : { cls: 'is-bad', text: isVi ? 'Đánh giá xấu' : 'Poor' };
+              return (
+                <article key={rev._id} className="srv-item">
+                  <div className="srv-item-top">
+                    <div className="srv-author">
+                      <div className="srv-avatar">
+                        {rev.customerAvatar ? (
+                          <img src={rev.customerAvatar} alt={rev.customerName} />
+                        ) : (
+                          (rev.customerName || 'K').charAt(0).toUpperCase()
+                        )}
+                      </div>
+                      <div style={{ minWidth: 0 }}>
+                        <strong style={{ display: 'block', fontSize: 13.5, color: '#0f2929' }}>{rev.customerName}</strong>
+                        <span style={{ fontSize: 11.5, color: '#64748b' }}>
+                          ✓ {rev.orderCode} • {new Date(rev.createdAt).toLocaleDateString('vi-VN')}
+                        </span>
+                      </div>
                     </div>
-                    <div style={{ minWidth: 0 }}>
-                      <strong style={{ display: 'block', fontSize: 13.5, color: '#0f2929' }}>{rev.customerName}</strong>
-                      <span style={{ fontSize: 11.5, color: '#64748b' }}>
-                        ✓ {rev.orderCode} • {new Date(rev.createdAt).toLocaleDateString('vi-VN')}
+                    <div className="srv-rating-col">
+                      <span className="srv-done-stars" aria-label={`${score}/5 sao`}>
+                        {'★'.repeat(score)}
+                        <span className="srv-empty-stars">{'☆'.repeat(5 - score)}</span>
                       </span>
+                      <span className={`srv-sentiment ${sentiment.cls}`}>{sentiment.text}</span>
                     </div>
                   </div>
-                  <span className="srv-done-stars">{'★'.repeat(rev.rating || 5)}</span>
-                </div>
-                <p style={{ margin: 0, fontSize: 13.5, color: '#334155', lineHeight: 1.55 }}>{rev.comment}</p>
-                {rev.serviceType && (
-                  <span style={{ fontSize: 11.5, color: '#069494', fontWeight: 700 }}>🧺 {rev.serviceType}</span>
-                )}
-              </article>
-            ))}
+                  <p style={{ margin: 0, fontSize: 13.5, color: '#334155', lineHeight: 1.55 }}>{rev.comment}</p>
+                  {rev.serviceType && (
+                    <span style={{ fontSize: 11.5, color: '#069494', fontWeight: 700 }}>🧺 {rev.serviceType}</span>
+                  )}
+                </article>
+              );
+            })}
           </div>
         )}
       </section>
