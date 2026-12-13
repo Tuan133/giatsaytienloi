@@ -1205,96 +1205,45 @@ const StorePage = () => {
                     borderRadius: 14,
                     background: 'linear-gradient(135deg, #f0fdfa 0%, #f8fafc 100%)',
                     border: '1.5px solid #99e2e2',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 8,
                   }}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 8 }}>
-                    <span style={{ fontWeight: 700, fontSize: 14, color: '#0f2929' }}>
-                      🚚 {isVi ? 'Phí giao nhận theo khoảng cách' : 'Distance Delivery Fee'}
-                    </span>
-                    <span
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      fontSize: 15,
+                      color: '#0f766e',
+                      fontWeight: 800,
+                    }}
+                  >
+                    <span>{isVi ? 'Tổng chi phí' : 'Total cost'}</span>
+                    <span>{totalShippingFee.toLocaleString('vi-VN')}₫</span>
+                  </div>
+                  {!shippingInfo.hasDistance && (
+                    <button
+                      type="button"
+                      onClick={() => detectCurrentLocation({ silent: false })}
+                      disabled={locating}
                       style={{
-                        fontSize: 12,
+                        alignSelf: 'flex-start',
+                        padding: '7px 12px',
+                        borderRadius: 10,
+                        border: '1px solid #0ab8b8',
+                        background: '#ffffff',
+                        color: '#0f766e',
                         fontWeight: 700,
-                        padding: '3px 10px',
-                        borderRadius: 999,
-                        background: distLabel ? '#ccfbf1' : '#f1f5f9',
-                        color: distLabel ? '#0f766e' : '#64748b',
+                        fontSize: 12.5,
+                        cursor: locating ? 'wait' : 'pointer',
                       }}
                     >
-                      {distLabel ? `📍 ${distLabel}` : (isVi ? 'Chưa định vị' : 'No GPS')}
-                    </span>
-                  </div>
-
-                  {shippingInfo.hasDistance ? (
-                    <div style={{ fontSize: 13, color: '#334155', display: 'grid', gap: 5 }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                        <span>{isVi ? '1 – 2 km đầu' : 'First 1 – 2 km'}</span>
-                        <strong>{shippingInfo.baseFee.toLocaleString('vi-VN')}₫</strong>
-                      </div>
-                      {shippingInfo.extraKm > 0 && (
-                        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                          <span>
-                            {isVi
-                              ? `+ ${shippingInfo.extraKm} km tiếp theo (5.000₫/km)`
-                              : `+ ${shippingInfo.extraKm} extra km (5,000₫/km)`}
-                          </span>
-                          <strong>+{shippingInfo.extraFee.toLocaleString('vi-VN')}₫</strong>
-                        </div>
-                      )}
-                      {expressSurcharge > 0 && (
-                        <div style={{ display: 'flex', justifyContent: 'space-between', color: '#b45309' }}>
-                          <span>{isVi ? 'Phụ phí giao siêu tốc' : 'Express surcharge'}</span>
-                          <strong>+{expressSurcharge.toLocaleString('vi-VN')}₫</strong>
-                        </div>
-                      )}
-                      <div
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          paddingTop: 7,
-                          marginTop: 3,
-                          borderTop: '1px dashed #99e2e2',
-                          fontSize: 14,
-                          color: '#0f766e',
-                          fontWeight: 800,
-                        }}
-                      >
-                        <span>{isVi ? 'Tổng phí giao nhận' : 'Total delivery fee'}</span>
-                        <span>{totalShippingFee.toLocaleString('vi-VN')}₫</span>
-                      </div>
-                    </div>
-                  ) : (
-                    <div style={{ fontSize: 13, color: '#475569', display: 'flex', flexDirection: 'column', gap: 8 }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', color: '#0f766e', fontWeight: 700 }}>
-                        <span>{isVi ? 'Tạm tính phí cơ bản (1 – 2 km đầu)' : 'Base rate (first 1 – 2 km)'}</span>
-                        <span>{totalShippingFee.toLocaleString('vi-VN')}₫</span>
-                      </div>
-                      <span>
-                        {isVi
-                          ? 'Bảng giá: 1 – 2 km đầu 15.000₫, mỗi 1 km tiếp theo +5.000₫.'
-                          : 'Rate: First 1 – 2 km is 15,000₫, each extra km +5,000₫.'}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => detectCurrentLocation({ silent: false })}
-                        disabled={locating}
-                        style={{
-                          alignSelf: 'flex-start',
-                          padding: '7px 12px',
-                          borderRadius: 10,
-                          border: '1px solid #0ab8b8',
-                          background: '#ffffff',
-                          color: '#0f766e',
-                          fontWeight: 700,
-                          fontSize: 12.5,
-                          cursor: locating ? 'wait' : 'pointer',
-                        }}
-                      >
-                        {locating
-                          ? (isVi ? '⏳ Đang định vị...' : '⏳ Locating...')
-                          : (isVi ? '📍 Lấy vị trí hiện tại để tính phí' : '📍 Detect location for fee')}
-                      </button>
-                    </div>
+                      {locating
+                        ? (isVi ? '⏳ Đang định vị...' : '⏳ Locating...')
+                        : (isVi ? '📍 Lấy vị trí hiện tại để tính phí' : '📍 Detect location for fee')}
+                    </button>
                   )}
                 </div>
 
