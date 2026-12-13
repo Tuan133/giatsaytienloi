@@ -72,7 +72,7 @@ const ContactPage = () => {
                       </svg>
                     ),
                     title: lang === 'vi' ? 'Giờ làm việc' : 'Office Hours',
-                    text: lang === 'vi' ? 'Thứ 2 - Chủ Nhật: 07:00 – 21:00' : 'Mon – Sun: 7am – 9pm'
+                    text: lang === 'vi' ? '07:00 – 22:00 (Hằng ngày)' : '07:00 – 22:00 (Daily)'
                   },
                   {
                     icon: (

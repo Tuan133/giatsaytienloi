@@ -132,7 +132,7 @@ const Footer = () => {
                   <circle cx="12" cy="12" r="10"/>
                   <polyline points="12 6 12 12 16 14"/>
                 </svg>
-                {isVi ? '06:00 – 23:00 (Hằng ngày)' : '06:00 – 23:00 (Daily)'}
+                {isVi ? '07:00 – 22:00 (Hằng ngày)' : '07:00 – 22:00 (Daily)'}
               </div>
             </div>
           </div>
