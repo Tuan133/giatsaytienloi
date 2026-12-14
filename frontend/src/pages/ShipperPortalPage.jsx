@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { usePublicStores } from '../hooks/usePublicStores';
 import { compressImageFile } from '../utils/imageCompress';
 import {
   getShipperBookingsAPI,
@@ -10,6 +11,22 @@ import {
   updateProfileAPI,
 } from '../services/api';
 import './ShipperPortalPage.css';
+
+const buildGoogleMapsUrl = (lat, lng, address) => {
+  const hasCoords =
+    typeof lat === 'number' &&
+    typeof lng === 'number' &&
+    !Number.isNaN(lat) &&
+    !Number.isNaN(lng);
+  if (hasCoords) {
+    return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+  }
+  const cleanAddr = String(address || '').trim();
+  if (cleanAddr) {
+    return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(cleanAddr)}`;
+  }
+  return '';
+};
 
 const STATUS_MAP = {
   PENDING:    { label: 'Chờ xác nhận',  bg: '#fef3c7', color: '#92400e' },
@@ -24,7 +41,40 @@ const STATUS_MAP = {
 export default function ShipperPortalPage() {
   const { user, logout, updateUser } = useAuth();
   const navigate = useNavigate();
+  const stores = usePublicStores();
   const [savingAvatar, setSavingAvatar] = useState(false);
+
+  const resolveStoreDetails = useCallback(
+    (b) => {
+      const matched =
+        stores.find((s) => s.id && b.storeId && s.id === b.storeId) ||
+        stores.find(
+          (s) =>
+            b.storeName &&
+            (s.name?.trim().toLowerCase() === b.storeName.trim().toLowerCase() ||
+              s.nameEn?.trim().toLowerCase() === b.storeName.trim().toLowerCase())
+        ) ||
+        null;
+
+      return {
+        storeAddress: b.storeAddress || matched?.address || '',
+        storeLat:
+          typeof b.storeLat === 'number' && !Number.isNaN(b.storeLat)
+            ? b.storeLat
+            : typeof matched?.lat === 'number'
+              ? matched.lat
+              : null,
+        storeLng:
+          typeof b.storeLng === 'number' && !Number.isNaN(b.storeLng)
+            ? b.storeLng
+            : typeof matched?.lng === 'number'
+              ? matched.lng
+              : null,
+        storePhone: b.storePhone || matched?.phone || '',
+      };
+    },
+    [stores]
+  );
 
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -374,6 +424,18 @@ export default function ShipperPortalPage() {
                 const isOtherShipper = Boolean(b.shipperId) && !isMine;
                 const canEditPhotos = !isOtherShipper && b.status !== 'COMPLETED';
                 const busy = busyId === b._id;
+                const storeInfo = resolveStoreDetails(b);
+                const hasCustomerGps =
+                  typeof b.customerLat === 'number' &&
+                  typeof b.customerLng === 'number' &&
+                  !Number.isNaN(b.customerLat) &&
+                  !Number.isNaN(b.customerLng);
+                const customerMapUrl = buildGoogleMapsUrl(b.customerLat, b.customerLng, b.address);
+                const storeMapUrl = buildGoogleMapsUrl(
+                  storeInfo.storeLat,
+                  storeInfo.storeLng,
+                  storeInfo.storeAddress || b.storeName
+                );
 
                 return (
                   <article key={b._id} className={`shp-card${isMine ? ' is-mine' : ''}`}>
@@ -395,8 +457,6 @@ export default function ShipperPortalPage() {
                         <div className="shp-info">
                           <strong>{b.lastName} {b.firstName}</strong> ·{' '}
                           <a href={`tel:${b.phone}`}>📞 {b.phone}</a>
-                          <br />
-                          📍 Địa chỉ lấy/giao: <strong>{b.address}</strong>
                           <br />
                           🧺 Dịch vụ: {b.serviceType}
                           {b.estimatedWeight ? ` • ⚖️ ${b.estimatedWeight}` : ''}
@@ -451,6 +511,54 @@ export default function ShipperPortalPage() {
                           >
                             ✓ Xác nhận hoàn thành
                           </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* ĐỊA CHỈ KHÁCH HÀNG & CỬA HÀNG + NÚT CHỈ ĐƯỜNG GOOGLE MAPS */}
+                    <div className="shp-route-grid">
+                      <div className="shp-loc-card customer">
+                        <div className="shp-loc-text">
+                          <div className="shp-loc-label">
+                            <span>📍 Địa chỉ khách hàng</span>
+                            {hasCustomerGps && (
+                              <span className="shp-loc-gps-tag">✓ Tọa độ chính xác</span>
+                            )}
+                          </div>
+                          <div className="shp-loc-addr">{b.address || 'Chưa có địa chỉ'}</div>
+                        </div>
+                        {customerMapUrl && (
+                          <a
+                            href={customerMapUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="shp-map-btn customer"
+                            aria-label={`Chỉ đường Google Maps tới khách ${b.address}`}
+                          >
+                            🗺️ Chỉ đường Google Maps
+                          </a>
+                        )}
+                      </div>
+
+                      <div className="shp-loc-card store">
+                        <div className="shp-loc-text">
+                          <div className="shp-loc-label">
+                            <span>🏪 Địa chỉ cửa hàng ({b.storeName || 'giatsaytienloi'})</span>
+                          </div>
+                          <div className="shp-loc-addr">
+                            {storeInfo.storeAddress || b.storeName || 'Chưa cập nhật địa chỉ cửa hàng'}
+                          </div>
+                        </div>
+                        {storeMapUrl && (
+                          <a
+                            href={storeMapUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="shp-map-btn store"
+                            aria-label={`Chỉ đường Google Maps tới cửa hàng ${b.storeName || ''}`}
+                          >
+                            🗺️ Chỉ đường Google Maps
+                          </a>
                         )}
                       </div>
                     </div>

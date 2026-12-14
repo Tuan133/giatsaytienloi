@@ -230,6 +230,57 @@ const invalidatePublicStoresCache = () => {
   publicApiCache.stores.expiresAt = 0;
 };
 
+const getCachedApprovedStores = async () => {
+  const now = Date.now();
+  if (publicApiCache.stores.data && publicApiCache.stores.expiresAt > now) {
+    return publicApiCache.stores.data;
+  }
+  const storeDocs = await Store.find({
+    approvalStatus: 'APPROVED',
+    isActive: true,
+  }).sort({ createdAt: 1 });
+  const data = storeDocs.map((u) => ({
+    ...buildStoreProfile(u),
+    createdAt: u.createdAt,
+  }));
+  publicApiCache.stores = { data, expiresAt: now + 30000 };
+  return data;
+};
+
+const enrichBookingWithStoreLocation = (doc, storeList = []) => {
+  if (!doc || typeof doc !== 'object') return doc;
+  if (doc.storeAddress && typeof doc.storeLat === 'number' && typeof doc.storeLng === 'number') {
+    return doc;
+  }
+  const matched =
+    storeList.find((s) => s.storeId && doc.storeId && s.storeId === doc.storeId) ||
+    storeList.find(
+      (s) =>
+        s.storeName &&
+        doc.storeName &&
+        s.storeName.trim().toLowerCase() === doc.storeName.trim().toLowerCase()
+    ) ||
+    null;
+  if (!matched) return doc;
+  return {
+    ...doc,
+    storeAddress: doc.storeAddress || matched.storeAddress || '',
+    storeLat:
+      typeof doc.storeLat === 'number' && !Number.isNaN(doc.storeLat)
+        ? doc.storeLat
+        : typeof matched.storeLat === 'number'
+          ? matched.storeLat
+          : null,
+    storeLng:
+      typeof doc.storeLng === 'number' && !Number.isNaN(doc.storeLng)
+        ? doc.storeLng
+        : typeof matched.storeLng === 'number'
+          ? matched.storeLng
+          : null,
+    storePhone: doc.storePhone || matched.phone || '',
+  };
+};
+
 const escapeRegex = (str = '') => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const buildStoreProfile = (user) => ({
@@ -1135,6 +1186,10 @@ app.post('/api/bookings', validate(bookingSchema), async (req, res, next) => {
       email: normalizedEmail,
       storeId: storeDoc?.storeId || req.body.storeId || '',
       storeName: storeDoc?.storeName || req.body.storeName || '',
+      storeAddress: storeDoc?.storeAddress || '',
+      storeLat: typeof storeDoc?.storeLat === 'number' && !Number.isNaN(storeDoc.storeLat) ? storeDoc.storeLat : null,
+      storeLng: typeof storeDoc?.storeLng === 'number' && !Number.isNaN(storeDoc.storeLng) ? storeDoc.storeLng : null,
+      storePhone: storeDoc?.phone || '',
       customerLat,
       customerLng,
       distanceKm,
@@ -1740,6 +1795,8 @@ app.get('/api/shipper/bookings', protect, authorize('SHIPPER', 'ADMIN'), async (
       rawBookings = await Booking.find(filter).sort({ createdAt: -1 }).limit(200);
     }
 
+    const storeList = await getCachedApprovedStores().catch(() => []);
+
     // Mỗi Shipper chỉ thấy: (1) đơn của riêng mình, và (2) đơn mới chưa có shipper nào nhận
     const bookings =
       req.user.role === 'SHIPPER'
@@ -1749,8 +1806,8 @@ app.get('/api/shipper/bookings', protect, authorize('SHIPPER', 'ADMIN'), async (
                 b.shipperId === req.user._id ||
                 (!b.shipperId && b.status !== 'COMPLETED' && b.status !== 'CANCELLED')
             )
-            .map(sanitizeBookingForShipper)
-        : rawBookings.map(stripBookingSecrets);
+            .map((b) => sanitizeBookingForShipper(enrichBookingWithStoreLocation(b, storeList)))
+        : rawBookings.map((b) => stripBookingSecrets(enrichBookingWithStoreLocation(b, storeList)));
 
     res.json({ success: true, count: bookings.length, data: bookings.slice(0, 150) });
   } catch (error) {
@@ -1794,10 +1851,11 @@ app.post('/api/shipper/bookings/:id/claim', protect, authorize('SHIPPER'), async
 
     await existing.save();
 
+    const storeList = await getCachedApprovedStores().catch(() => []);
     res.json({
       success: true,
       message: `Bạn đã nhận đơn ${existing.orderCode}! Đã gửi thông báo cho khách hàng.`,
-      data: sanitizeBookingForShipper(existing),
+      data: sanitizeBookingForShipper(enrichBookingWithStoreLocation(existing, storeList)),
     });
   } catch (error) {
     next(error);
@@ -2435,23 +2493,7 @@ app.get('/api/admin/dashboard', protect, authorize('ADMIN', 'STAFF'), async (req
 app.get('/api/stores', async (req, res, next) => {
   try {
     res.set('Cache-Control', 'public, max-age=15, stale-while-revalidate=30');
-    const now = Date.now();
-    if (publicApiCache.stores.data && publicApiCache.stores.expiresAt > now) {
-      return res.json({ success: true, data: publicApiCache.stores.data });
-    }
-
-    const storeDocs = await Store.find({
-      approvalStatus: 'APPROVED',
-      isActive: true,
-    }).sort({ createdAt: 1 });
-
-    const data = storeDocs.map((u) => ({
-      ...buildStoreProfile(u),
-      createdAt: u.createdAt,
-    }));
-
-    publicApiCache.stores = { data, expiresAt: now + 30000 };
-
+    const data = await getCachedApprovedStores();
     res.json({ success: true, data });
   } catch (error) {
     next(error);

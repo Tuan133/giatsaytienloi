@@ -274,6 +274,113 @@
   text-decoration: none;
 }
 
+/* Route & Google Maps Navigation Cards */
+.shp-route-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.shp-loc-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1.5px solid #d5ebeb;
+  background: #ffffff;
+}
+
+.shp-loc-card.customer {
+  border-color: #bfe3e3;
+  background: #f8fdfd;
+}
+
+.shp-loc-card.store {
+  border-color: #cbd5e1;
+  background: #f8fafc;
+}
+
+.shp-loc-text {
+  min-width: 0;
+  flex: 1;
+}
+
+.shp-loc-label {
+  font-size: 11.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #046e6e;
+  margin-bottom: 3px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.shp-loc-card.store .shp-loc-label {
+  color: #0f2929;
+}
+
+.shp-loc-gps-tag {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #ccfbf1;
+  color: #046e6e;
+}
+
+.shp-loc-addr {
+  font-size: 13px;
+  font-weight: 700;
+  color: #0f2929;
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+.shp-map-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+}
+
+.shp-map-btn.customer {
+  background: linear-gradient(135deg, #069494 0%, #0d9488 100%);
+  color: #ffffff;
+  box-shadow: 0 4px 10px rgba(6, 148, 148, 0.24);
+}
+
+.shp-map-btn.customer:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px rgba(6, 148, 148, 0.32);
+}
+
+.shp-map-btn.store {
+  background: #0f2929;
+  color: #ffffff;
+  box-shadow: 0 4px 10px rgba(15, 41, 41, 0.18);
+}
+
+.shp-map-btn.store:hover {
+  background: #164e63;
+  transform: translateY(-1px);
+}
+
 .shp-actions {
   display: flex;
   flex-wrap: wrap;
@@ -391,8 +498,16 @@
 
 @media (max-width: 720px) {
   .shp-kpis,
-  .shp-photos {
+  .shp-photos,
+  .shp-route-grid {
     grid-template-columns: 1fr;
+  }
+  .shp-loc-card {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .shp-map-btn {
+    width: 100%;
   }
   .shp-header {
     padding: 20px;
