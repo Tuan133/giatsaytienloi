@@ -1216,7 +1216,7 @@ app.get('/api/bookings/:orderCode/track', trackLimiter, async (req, res, next) =
     // Trả về thông tin trạng thái và dịch vụ cần thiết (bảo mật không lộ email/sđt đầy đủ khi tra cứu công khai)
     const {
       _id, orderCode, serviceType, status, pickupDate, pickupTime,
-      createdAt, firstName, lastName, deliverySpeed, detergent, softener,
+      createdAt, firstName, lastName, deliverySpeed, detergent, softener, estimatedWeight,
       address, suburb, state, notes, storeName,
       distanceKm, shippingFee, expressFee, totalAmount,
       paymentMethod, paymentStatus, paymentConfirmedAt, paymentAmountPaid,
@@ -1241,6 +1241,7 @@ app.get('/api/bookings/:orderCode/track', trackLimiter, async (req, res, next) =
         deliverySpeed,
         detergent,
         softener,
+        estimatedWeight: estimatedWeight || '',
         area: safeAddress,
         storeName: storeName || '',
         distanceKm: typeof distanceKm === 'number' ? distanceKm : null,

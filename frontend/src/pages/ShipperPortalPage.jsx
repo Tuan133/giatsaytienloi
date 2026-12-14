@@ -399,6 +399,7 @@ export default function ShipperPortalPage() {
                           📍 Địa chỉ lấy/giao: <strong>{b.address}</strong>
                           <br />
                           🧺 Dịch vụ: {b.serviceType}
+                          {b.estimatedWeight ? ` • ⚖️ ${b.estimatedWeight}` : ''}
                           {b.pickupDate && (
                             <>
                               {' '}· ⏰ {b.pickupDate} {b.pickupTime ? `(${b.pickupTime})` : ''}

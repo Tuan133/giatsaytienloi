@@ -447,6 +447,11 @@ export default function TrackOrderPage() {
                             • Giao siêu tốc
                           </span>
                         )}
+                        {currentOrder.estimatedWeight && (
+                          <span style={{ color: '#046e6e', fontWeight: 700 }}>
+                            • ⚖️ {currentOrder.estimatedWeight}
+                          </span>
+                        )}
                       </div>
                     </div>
 

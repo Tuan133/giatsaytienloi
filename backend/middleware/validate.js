@@ -109,6 +109,7 @@ export const bookingSchema = z.object({
   serviceType: z.string().trim().max(300, 'Danh sách dịch vụ quá dài!').optional(),
   detergent: z.string().trim().max(100).optional().default('Organic Sinh Học (Eco-Friendly)'),
   softener: z.string().trim().max(100).optional().default('Hương Oải Hương (Lavender)'),
+  estimatedWeight: z.string().trim().max(50).optional().default(''),
   deliverySpeed: z.string().trim().max(50).optional().default('standard'),
   expressFee: z.number().optional().default(0),
   customerLat: z.number().min(-90).max(90).nullable().optional(),

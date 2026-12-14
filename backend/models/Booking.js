@@ -9,6 +9,7 @@ const Booking = createFirestoreModel('bookings', {
     frequency: 'one-off',
     detergent: 'Organic Sinh Học (Eco-Friendly)',
     softener: 'Hương Oải Hương (Lavender)',
+    estimatedWeight: '',
     deliverySpeed: 'standard',
     expressFee: 0,
     customerLat: null,

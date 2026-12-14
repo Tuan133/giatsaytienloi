@@ -127,7 +127,8 @@ THONG TIN CHI TIET:
 - So dien thoai    : ${booking.phone || 'Chua cung cap'}
 - Dich vu          : ${booking.serviceType || 'Giat Ui Gia Dinh'}
 - Nuoc giat / bot  : ${booking.detergent || 'Organic Sinh Hoc (Eco-Friendly)'}
-- Nuoc xa vai      : ${booking.softener || 'Huong Oai Huong (Lavender)'}
+- Nuoc xa vai      : ${booking.softener || 'Huong Oai Huong (Lavender)'}${booking.estimatedWeight ? `
+- Khoi luong du kien: ${booking.estimatedWeight}` : ''}
 - Phuong thuc giao : ${speedLabel}
 - Dia chi nhan     : ${fullAddr}${booking.notes ? `
 - Ghi chu them     : ${booking.notes}` : ''}
@@ -262,6 +263,7 @@ const buildQuoteEmailContent = (booking) => {
       ${infoRow('🧺 Dịch vụ chọn', escapeHtml(booking.serviceType || 'Giặt Ủi Gia Đình'))}
       ${infoRow('🌿 Nước giặt', escapeHtml(booking.detergent || 'Organic Sinh Học (Eco-Friendly)'))}
       ${infoRow('🌸 Nước xả vải', escapeHtml(booking.softener || 'Hương Oải Hương (Lavender)'))}
+      ${booking.estimatedWeight ? infoRow('⚖️ Ước lượng ký đồ', escapeHtml(booking.estimatedWeight)) : ''}
       ${infoRow('🚀 Giao nhận', deliveryLabel)}
       ${infoRow('📍 Địa chỉ nhận đồ', escapeHtml(fullAddress))}
       ${booking.notes ? infoRow('📝 Ghi chú', escapeHtml(booking.notes)) : ''}

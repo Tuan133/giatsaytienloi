@@ -55,6 +55,13 @@ const SOFTENER_OPTIONS = [
   { id: 'none', icon: '🚫', vi: 'Không dùng xả', en: 'No Softener', value: 'Không Sử Dụng Nước Xả Vải' },
 ];
 
+const WEIGHT_OPTIONS = [
+  { id: '1-5kg', icon: '⚖️', vi: '1-5kg', en: '1-5 kg', value: '1-5kg' },
+  { id: '6-8kg', icon: '🧺', vi: '6-8kg', en: '6-8 kg', value: '6-8kg' },
+  { id: '8-10kg', icon: '📦', vi: '8-10kg', en: '8-10 kg', value: '8-10kg' },
+  { id: 'over-10kg', icon: '🏋️', vi: 'Trên 10kg', en: 'Over 10 kg', value: 'Trên 10kg' },
+];
+
 const formatMin = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 
 // Đọc khung giờ mở cửa thực tế của từng chi nhánh (VD: "06:30 - 22:30", "07:00 - 22:00")
@@ -268,6 +275,7 @@ const StorePage = () => {
       address: userLocation?.address || '',
       detergent: DETERGENT_OPTIONS[0].value,
       softener: SOFTENER_OPTIONS[0].value,
+      estimatedWeight: WEIGHT_OPTIONS[0].value,
       notes: '',
     };
   });
@@ -711,6 +719,7 @@ const StorePage = () => {
         pickupTime: computedPickupTime,
         detergent: booking.detergent || DETERGENT_OPTIONS[0].value,
         softener: booking.softener || SOFTENER_OPTIONS[0].value,
+        estimatedWeight: booking.estimatedWeight || WEIGHT_OPTIONS[0].value,
         deliverySpeed: isExpress ? 'express' : 'standard',
         expressFee: isExpress ? storeExpressFee : 0,
         customerLat: typeof userLocation?.lat === 'number' ? userLocation.lat : null,
@@ -1161,6 +1170,40 @@ const StorePage = () => {
                 </div>
 
                 <div style={{ marginTop: 14, marginBottom: 14 }}>
+                  <label className="sp-label" style={{ marginBottom: 8, display: 'block' }}>
+                    {isVi ? '⚖️ Ước lượng ký đồ' : '⚖️ Estimated weight'}
+                  </label>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 8, marginBottom: 14 }}>
+                    {WEIGHT_OPTIONS.map((opt) => {
+                      const active = (booking.estimatedWeight || WEIGHT_OPTIONS[0].value) === opt.value;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setBooking((b) => ({ ...b, estimatedWeight: opt.value }))}
+                          aria-pressed={active}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: 6,
+                            padding: '10px 12px',
+                            borderRadius: 12,
+                            border: active ? '1.5px solid #069494' : '1.5px solid #d5ebeb',
+                            background: active ? '#e6f8f8' : '#ffffff',
+                            color: active ? '#046e6e' : '#1e293b',
+                            fontWeight: active ? 700 : 500,
+                            fontSize: 13.5,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <span style={{ fontSize: 15, flexShrink: 0 }}>{opt.icon}</span>
+                          <span>{isVi ? opt.vi : opt.en}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
                   <label className="sp-label" style={{ marginBottom: 8, display: 'block' }}>
                     {isVi ? '🧴 Chọn nước giặt' : '🧴 Choose detergent'}
                   </label>

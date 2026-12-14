@@ -905,6 +905,7 @@ export default function AdminPage() {
                               )}
                               <div style={{ fontSize: 12, color: 'var(--text-gray)' }}>
                                 🌿 {item.detergent || 'Organic'} • 🌸 {item.softener || 'Lavender'}
+                                {item.estimatedWeight ? ` • ⚖️ ${item.estimatedWeight}` : ''}
                               </div>
                               {item.storeName && (
                                 <div style={{ fontSize: 12, color: '#046e6e', fontWeight: 600, marginTop: 2 }}>
@@ -1387,6 +1388,9 @@ export default function AdminPage() {
                 <div><strong>Email:</strong> {selectedBooking.email}</div>
                 <div><strong>SĐT:</strong> {selectedBooking.phone}</div>
                 <div><strong>Dịch vụ:</strong> {selectedBooking.serviceType}</div>
+                {selectedBooking.estimatedWeight && (
+                  <div><strong>Ước lượng ký đồ:</strong> {selectedBooking.estimatedWeight}</div>
+                )}
                 <div><strong>Địa chỉ:</strong> {selectedBooking.address} {selectedBooking.suburb ? `, ${selectedBooking.suburb}` : ''} {selectedBooking.state ? `, ${selectedBooking.state}` : ''}</div>
                 <div><strong>Mẫu nước giặt:</strong> {selectedBooking.detergent || 'Organic Sinh Học'}</div>
                 <div><strong>Nước xả vải:</strong> {selectedBooking.softener || 'Hương Oải Hương (Lavender)'}</div>
