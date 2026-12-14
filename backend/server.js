@@ -47,6 +47,12 @@ import {
   sendAdminContactNotification, // Gửi thông báo liên hệ tới Gmail Admin
   sendStoreReplyEmail,       // Gửi email khi cửa hàng trả lời liên hệ khách hàng
 } from './services/emailService.js';
+import {
+  getLocationProviderStatus,
+  reverseGeocodeLocation,
+  searchLocationAddresses,
+  getLocationPlaceDetail,
+} from './services/locationService.js';
 
 
 dotenv.config();
@@ -180,6 +186,13 @@ const publicWriteLimiter = rateLimit({
   max: 40,
   skip: (req) => isDev || req.ip === '127.0.0.1' || req.ip === '::1' || req.ip === '::ffff:127.0.0.1',
   message: { success: false, message: 'Gửi yêu cầu quá nhanh, vui lòng thử lại sau ít phút!' }
+});
+
+const locationLimiter = rateLimit({
+  windowMs: 5 * 60 * 1000,
+  max: 180,
+  skip: (req) => isDev || req.ip === '127.0.0.1' || req.ip === '::1' || req.ip === '::ffff:127.0.0.1',
+  message: { success: false, message: 'Quá nhiều yêu cầu tra cứu vị trí, vui lòng đợi ít giây!' }
 });
 
 app.use('/api', limiter);
@@ -2980,6 +2993,84 @@ app.post('/api/admin/chat/threads/:threadId/read', protect, authorize('ADMIN', '
       await docRef.update({ unreadByAdmin: 0 });
     }
     res.json({ success: true });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// GEOCODING & LOCATION APIS (Google Maps / Goong / Hybrid VN)
+// ═══════════════════════════════════════════════════════════════════════════════
+const parseValidCoord = (rawLat, rawLng) => {
+  const lat = Number(rawLat);
+  const lng = Number(rawLng);
+  if (
+    rawLat === undefined ||
+    rawLng === undefined ||
+    Number.isNaN(lat) ||
+    Number.isNaN(lng) ||
+    !Number.isFinite(lat) ||
+    !Number.isFinite(lng) ||
+    lat < -90 ||
+    lat > 90 ||
+    lng < -180 ||
+    lng > 180
+  ) {
+    return null;
+  }
+  return { lat, lng };
+};
+
+app.get('/api/location/status', locationLimiter, (req, res) => {
+  res.setHeader('Cache-Control', 'public, max-age=120');
+  res.json({ success: true, ...getLocationProviderStatus() });
+});
+
+app.get('/api/location/reverse', locationLimiter, async (req, res, next) => {
+  try {
+    const coords = parseValidCoord(req.query.lat, req.query.lng);
+    if (!coords) {
+      return res.status(400).json({ success: false, message: 'Tọa độ lat/lng không hợp lệ.' });
+    }
+    const result = await reverseGeocodeLocation(coords.lat, coords.lng);
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.json({ success: true, ...result });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.get('/api/location/search', locationLimiter, async (req, res, next) => {
+  try {
+    const q = String(req.query.q || '').trim().slice(0, 160);
+    if (q.length < 2) {
+      return res.json({ success: true, provider: getLocationProviderStatus().provider, results: [] });
+    }
+    const bias = parseValidCoord(req.query.lat, req.query.lng) || undefined;
+    const result = await searchLocationAddresses(q, bias);
+    res.setHeader('Cache-Control', 'public, max-age=120');
+    res.json({ success: true, ...result });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.get('/api/location/place-detail', locationLimiter, async (req, res, next) => {
+  try {
+    const placeId = String(req.query.placeId || '').trim();
+    const provider = String(req.query.provider || 'google').trim().toLowerCase();
+    if (!/^[a-zA-Z0-9_.:/-]{3,180}$/.test(placeId)) {
+      return res.status(400).json({ success: false, message: 'Mã địa điểm không hợp lệ.' });
+    }
+    if (!['google', 'goong'].includes(provider)) {
+      return res.status(400).json({ success: false, message: 'Nhà cung cấp bản đồ không hợp lệ.' });
+    }
+    const detail = await getLocationPlaceDetail(placeId, provider);
+    if (!detail) {
+      return res.status(404).json({ success: false, message: 'Không tìm thấy chi tiết địa điểm.' });
+    }
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.json({ success: true, ...detail });
   } catch (error) {
     next(error);
   }

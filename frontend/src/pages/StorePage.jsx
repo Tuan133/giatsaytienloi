@@ -1,15 +1,17 @@
-import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
+import { useState, useMemo, useEffect, useRef, useCallback, lazy, Suspense } from 'react';
 import { useParams, useNavigate, useLocation, Link } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
 import { useUserLocation } from '../context/LocationContext';
-import { searchAddressVN } from '../utils/geocoding';
+import { searchAddressVN, resolvePlaceDetailVN } from '../utils/geocoding';
 import { getStoreById, getStoreGallery, enrichAndSortStoresByDistance, calculateDistanceKm, formatDistance, calculateDistanceShippingFee, telHref, zaloHref, mapsHref, mapsEmbed } from '../data/stores';
 import { submitBookingAPI, submitContactAPI, getMyStoreContactThreadAPI, getStoreReviewsAPI, getReviewEligibilityAPI } from '../services/api';
 import { usePublicStores } from '../hooks/usePublicStores';
 import StoreReviewBox from '../components/StoreReviewBox';
 import PaymentQRPanel from '../components/PaymentQRPanel';
 import './StorePage.css';
+
+const MapPickerModal = lazy(() => import('../components/MapPickerModal'));
 
 const PENDING_BOOKING_KEY = 'tlaundry_pending_store_booking';
 const CONTACT_SESSION_KEY = 'tlaundry_contact_session_id';
@@ -214,10 +216,20 @@ const StorePage = () => {
   const routeLocation = useLocation();
   const { lang } = useLanguage();
   const { user, isAuthenticated } = useAuth();
-  const { userLocation, locating, detectCurrentLocation, setLocationFromAddress } = useUserLocation();
+  const {
+    userLocation,
+    locating,
+    locError,
+    locWarning,
+    detectCurrentLocation,
+    setLocationFromAddress,
+    setLocationFromMap,
+  } = useUserLocation();
   const isVi = lang !== 'en';
   const [addrSuggestions, setAddrSuggestions] = useState([]);
   const [showAddrSuggestions, setShowAddrSuggestions] = useState(false);
+  const [mapOpen, setMapOpen] = useState(false);
+  const usableUserLocation = userLocation && !userLocation.isLowAccuracy ? userLocation : null;
   const userEditedAddressRef = useRef(false);
   const autoLocateStepRef = useRef(false);
   const syncedUserIdRef = useRef(user?.id || null);
@@ -272,7 +284,7 @@ const StorePage = () => {
       firstName: parts.length ? parts[parts.length - 1] : '',
       phone: user?.phone || '',
       email: user?.email || '',
-      address: userLocation?.address || '',
+      address: usableUserLocation?.address || '',
       detergent: DETERGENT_OPTIONS[0].value,
       softener: SOFTENER_OPTIONS[0].value,
       estimatedWeight: WEIGHT_OPTIONS[0].value,
@@ -280,43 +292,43 @@ const StorePage = () => {
     };
   });
 
-  // Tự động lấy và điền luôn địa chỉ vị trí hiện tại ngay khi có tọa độ (nếu người dùng chưa tự gõ sửa tay)
+  // Tự động lấy và điền luôn địa chỉ vị trí hiện tại ngay khi có tọa độ chính xác (không dùng IP thô sai tỉnh)
   useEffect(() => {
-    if (!userEditedAddressRef.current && userLocation?.address) {
-      setBooking((b) => (b.address === userLocation.address ? b : { ...b, address: userLocation.address }));
+    if (!userEditedAddressRef.current && usableUserLocation?.address) {
+      setBooking((b) => (b.address === usableUserLocation.address ? b : { ...b, address: usableUserLocation.address }));
     }
-  }, [userLocation?.address]);
+  }, [usableUserLocation?.address]);
 
-  // Nếu vào bước nhập thông tin mà chưa có vị trí thì tự động kích hoạt lấy GPS và điền luôn (1 lần mỗi lượt vào form)
+  // Nếu vào bước nhập thông tin mà chưa có vị trí chuẩn thì tự động lấy GPS 1 lần
   useEffect(() => {
     if (bookingStep !== 'info') {
       autoLocateStepRef.current = false;
       return;
     }
-    if (!autoLocateStepRef.current && !userLocation?.address && !locating && !userEditedAddressRef.current) {
+    if (!autoLocateStepRef.current && !usableUserLocation?.address && !locating && !userEditedAddressRef.current) {
       autoLocateStepRef.current = true;
       detectCurrentLocation({ silent: true });
     }
-  }, [bookingStep, userLocation?.address, locating, detectCurrentLocation]);
+  }, [bookingStep, usableUserLocation?.address, locating, detectCurrentLocation]);
 
   // Gợi ý địa chỉ nhanh khi người dùng gõ tay
   useEffect(() => {
     if (!showAddrSuggestions) return;
     const q = (booking.address || '').trim();
-    if (q.length < 3) {
+    if (q.length < 2) {
       setAddrSuggestions([]);
       return;
     }
     const timer = setTimeout(async () => {
       try {
-        const res = await searchAddressVN(q, userLocation || undefined);
+        const res = await searchAddressVN(q, usableUserLocation || undefined);
         setAddrSuggestions(res);
       } catch {
         setAddrSuggestions([]);
       }
-    }, 320);
+    }, 280);
     return () => clearTimeout(timer);
-  }, [booking.address, showAddrSuggestions, userLocation]);
+  }, [booking.address, showAddrSuggestions, usableUserLocation]);
   const [contact, setContact] = useState({ name: user?.name || '', email: user?.email || '', phone: user?.phone || '', message: '' });
   const [contactSessionId] = useState(() => getOrCreateContactSessionId());
   const [storeThread, setStoreThread] = useState([]);
@@ -378,7 +390,7 @@ const StorePage = () => {
       phone: isDifferentAccount ? (user.phone || '') : (b.phone || user.phone || ''),
       email: isDifferentAccount ? (user.email || '') : (b.email || user.email || ''),
       address: isDifferentAccount
-        ? (user.address || userLocation?.address || '')
+        ? (user.address || usableUserLocation?.address || '')
         : (b.address || (!userEditedAddressRef.current ? user.address || '' : '')),
     }));
     setContact((c) => ({
@@ -387,11 +399,11 @@ const StorePage = () => {
       email: isDifferentAccount ? (user.email || '') : (c.email || user.email || ''),
       phone: isDifferentAccount ? (user.phone || '') : (c.phone || user.phone || ''),
     }));
-  }, [user, userLocation?.address]);
+  }, [user, usableUserLocation?.address]);
 
   const otherStores = useMemo(
-    () => enrichAndSortStoresByDistance(allStores, userLocation).filter((s) => s.id !== id).slice(0, 3),
-    [allStores, userLocation, id]
+    () => enrichAndSortStoresByDistance(allStores, usableUserLocation).filter((s) => s.id !== id).slice(0, 3),
+    [allStores, usableUserLocation, id]
   );
   const gallery = useMemo(() => getStoreGallery(store), [store]);
 
@@ -557,8 +569,8 @@ const StorePage = () => {
   const name = isVi ? store.name : store.nameEn;
   const area = isVi ? store.area : store.areaEn;
   const storeDesc = isVi ? store.desc : store.descEn || store.desc;
-  const distanceKm = userLocation && typeof store.lat === 'number' && typeof store.lng === 'number'
-    ? calculateDistanceKm(userLocation.lat, userLocation.lng, store.lat, store.lng)
+  const distanceKm = usableUserLocation && typeof store.lat === 'number' && typeof store.lng === 'number'
+    ? calculateDistanceKm(usableUserLocation.lat, usableUserLocation.lng, store.lat, store.lng)
     : null;
   const distLabel = formatDistance(distanceKm);
   const isStoreOpen = store.isOpen !== false;
@@ -708,13 +720,47 @@ const StorePage = () => {
         : storeFixedSlot;
 
     try {
+      let finalLat = typeof usableUserLocation?.lat === 'number' ? usableUserLocation.lat : null;
+      let finalLng = typeof usableUserLocation?.lng === 'number' ? usableUserLocation.lng : null;
+      let finalDistKm = distanceKm;
+      let finalShippingFee = shippingInfo.fee;
+
+      // Nếu khách gõ tay địa chỉ mà chưa bấm chọn gợi ý/bản đồ, thử tra nhanh tọa độ để tính phí chuẩn
+      const typedAddr = booking.address.trim();
+      if (
+        typedAddr.length >= 6 &&
+        (!usableUserLocation || (userEditedAddressRef.current && usableUserLocation.address !== typedAddr))
+      ) {
+        try {
+          const candidates = await searchAddressVN(
+            typedAddr,
+            typeof store.lat === 'number' ? { lat: store.lat, lng: store.lng } : undefined
+          );
+          if (candidates?.length > 0) {
+            const detail = await resolvePlaceDetailVN(candidates[0]);
+            if (detail && typeof detail.lat === 'number' && typeof detail.lng === 'number') {
+              finalLat = detail.lat;
+              finalLng = detail.lng;
+              finalDistKm =
+                typeof store.lat === 'number' && typeof store.lng === 'number'
+                  ? calculateDistanceKm(finalLat, finalLng, store.lat, store.lng)
+                  : null;
+              finalShippingFee = calculateDistanceShippingFee(finalDistKm).fee;
+              setLocationFromAddress({ lat: finalLat, lng: finalLng, address: typedAddr });
+            }
+          }
+        } catch {
+          // giữ tọa độ hiện có nếu tra cứu nhanh thất bại
+        }
+      }
+
       const res = await submitBookingAPI({
         serviceType: selectedServiceObjects.map((s) => s.vi).join(', ') || availableServiceOptions[0]?.vi || SERVICE_OPTIONS[0].vi,
         firstName: booking.firstName.trim(),
         lastName: booking.lastName.trim(),
         email: booking.email.trim(),
         phone: booking.phone.trim(),
-        address: booking.address.trim(),
+        address: typedAddr,
         pickupDate: booking.pickupDate,
         pickupTime: computedPickupTime,
         detergent: booking.detergent || DETERGENT_OPTIONS[0].value,
@@ -722,10 +768,10 @@ const StorePage = () => {
         estimatedWeight: booking.estimatedWeight || WEIGHT_OPTIONS[0].value,
         deliverySpeed: isExpress ? 'express' : 'standard',
         expressFee: isExpress ? storeExpressFee : 0,
-        customerLat: typeof userLocation?.lat === 'number' ? userLocation.lat : null,
-        customerLng: typeof userLocation?.lng === 'number' ? userLocation.lng : null,
-        distanceKm: typeof distanceKm === 'number' ? Number(distanceKm.toFixed(2)) : null,
-        shippingFee: shippingInfo.fee,
+        customerLat: finalLat,
+        customerLng: finalLng,
+        distanceKm: typeof finalDistKm === 'number' ? Number(finalDistKm.toFixed(2)) : null,
+        shippingFee: finalShippingFee,
         storeId: store.id,
         storeName: store.name,
         notes: `[Chi nhánh: ${store.name}]${booking.notes ? ' ' + booking.notes.trim() : ''}`.slice(0, 500),
@@ -734,7 +780,7 @@ const StorePage = () => {
         type: 'ok',
         code: res?.orderCode,
         confirmToken: res?.paymentConfirmToken || '',
-        amount: typeof res?.data?.totalAmount === 'number' ? res.data.totalAmount : totalShippingFee,
+        amount: typeof res?.data?.totalAmount === 'number' ? res.data.totalAmount : finalShippingFee + expressSurcharge,
         storeName: store.name,
         email: booking.email.trim(),
         text: isVi ? `Đặt lịch thành công tại ${store.name}! Tiệm sẽ gọi xác nhận trong ít phút.` : `Booked at ${store.nameEn}! The store will call you to confirm shortly.`,
@@ -1084,14 +1130,58 @@ const StorePage = () => {
                   </div>
                 </div>
 
-                <label className="sp-label">{isVi ? 'Địa chỉ nhận đồ *' : 'Pickup address *'}</label>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 6 }}>
+                  <label className="sp-label" style={{ margin: 0 }}>{isVi ? 'Địa chỉ nhận đồ *' : 'Pickup address *'}</label>
+                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      disabled={locating}
+                      onClick={async () => {
+                        const loc = await detectCurrentLocation({ silent: false });
+                        if (loc && !loc.isLowAccuracy && loc.address) {
+                          userEditedAddressRef.current = false;
+                          setBooking((b) => ({ ...b, address: loc.address }));
+                          setShowAddrSuggestions(false);
+                        }
+                      }}
+                      style={{
+                        padding: '4px 10px',
+                        borderRadius: 999,
+                        border: '1px solid #0ab8b8',
+                        background: '#f0fdfa',
+                        color: '#046e6e',
+                        fontSize: 12,
+                        fontWeight: 700,
+                        cursor: locating ? 'wait' : 'pointer',
+                      }}
+                    >
+                      {locating ? (isVi ? '⏳ Đang định vị...' : '⏳ Locating...') : (isVi ? '📍 Định vị' : '📍 Locate')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setMapOpen(true)}
+                      style={{
+                        padding: '4px 10px',
+                        borderRadius: 999,
+                        border: '1px solid #cbd5e1',
+                        background: '#ffffff',
+                        color: '#0f2929',
+                        fontSize: 12,
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      🗺️ {isVi ? 'Bản đồ' : 'Map'}
+                    </button>
+                  </div>
+                </div>
                 <div style={{ position: 'relative' }}>
                   <input
                     name="address"
                     value={booking.address}
                     autoComplete="off"
                     onFocus={() => {
-                      if (userEditedAddressRef.current && booking.address.trim().length >= 3) {
+                      if (booking.address.trim().length >= 2) {
                         setShowAddrSuggestions(true);
                       }
                     }}
@@ -1109,7 +1199,7 @@ const StorePage = () => {
                           ? 'Đang tự động lấy vị trí hiện tại...'
                           : 'Automatically detecting current location...'
                         : isVi
-                        ? 'Số nhà, đường, phường, quận'
+                        ? 'Số nhà, hẻm, tên đường, phường, quận'
                         : 'Street, ward, district'
                     }
                     style={{ width: '100%' }}
@@ -1134,17 +1224,20 @@ const StorePage = () => {
                         <button
                           key={item.id}
                           type="button"
-                          onMouseDown={(e) => {
+                          onMouseDown={async (e) => {
                             e.preventDefault();
                             userEditedAddressRef.current = true;
                             setBooking((b) => ({ ...b, address: item.shortLabel }));
-                            setLocationFromAddress({
-                              lat: item.lat,
-                              lng: item.lng,
-                              address: item.shortLabel,
-                            });
                             setShowAddrSuggestions(false);
                             setAddrSuggestions([]);
+                            const detail = await resolvePlaceDetailVN(item);
+                            if (detail && typeof detail.lat === 'number' && typeof detail.lng === 'number') {
+                              setLocationFromAddress({
+                                lat: detail.lat,
+                                lng: detail.lng,
+                                address: item.shortLabel || detail.address,
+                              });
+                            }
                           }}
                           style={{
                             width: '100%',
@@ -1168,6 +1261,11 @@ const StorePage = () => {
                     </div>
                   )}
                 </div>
+                {(locError || locWarning) && !usableUserLocation && (
+                  <p style={{ margin: '6px 0 0', fontSize: 12, color: '#92400e', background: '#fef3c7', padding: '6px 10px', borderRadius: 8, border: '1px solid #fde68a' }}>
+                    ⚠️ {locError || locWarning}
+                  </p>
+                )}
 
                 <div style={{ marginTop: 14, marginBottom: 14 }}>
                   <label className="sp-label" style={{ marginBottom: 8, display: 'block' }}>
@@ -1614,6 +1712,24 @@ const StorePage = () => {
           })}
         </div>
       </section>
+      {mapOpen && (
+        <Suspense fallback={null}>
+          <MapPickerModal
+            open={mapOpen}
+            onClose={() => setMapOpen(false)}
+            initialLat={usableUserLocation?.lat ?? store?.lat}
+            initialLng={usableUserLocation?.lng ?? store?.lng}
+            initialAddress={booking.address || ''}
+            stores={allStores}
+            isVi={isVi}
+            onConfirm={({ lat, lng, address }) => {
+              userEditedAddressRef.current = true;
+              setLocationFromMap({ lat, lng, address });
+              setBooking((b) => ({ ...b, address }));
+            }}
+          />
+        </Suspense>
+      )}
     </main>
   );
 };

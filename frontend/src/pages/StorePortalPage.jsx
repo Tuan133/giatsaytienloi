@@ -1,9 +1,9 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { STORES, getStoreGallery, mapsEmbed } from '../data/stores';
 import { compressImageFile } from '../utils/imageCompress';
-import { searchAddressVN } from '../utils/geocoding';
+import { searchAddressVN, resolvePlaceDetailVN } from '../utils/geocoding';
 import {
   getStoreDashboardAPI,
   getStoreProfileAPI,
@@ -15,6 +15,8 @@ import {
   changePasswordAPI,
 } from '../services/api';
 import './StorePortalPage.css';
+
+const MapPickerModal = lazy(() => import('../components/MapPickerModal'));
 
 const BOOKING_SERVICE_CATEGORIES = [
   { id: 'clothes', label: 'Giặt quần áo', desc: 'Giặt sấy & gấp gọn' },
@@ -90,6 +92,7 @@ const StorePortalPage = () => {
   const [newTagVi, setNewTagVi] = useState('');
   const [newTagEn, setNewTagEn] = useState('');
   const [locatingCoords, setLocatingCoords] = useState(false);
+  const [mapOpen, setMapOpen] = useState(false);
   const [showCoverUrl, setShowCoverUrl] = useState(false);
   const [showGalleryUrl, setShowGalleryUrl] = useState(false);
 
@@ -364,15 +367,16 @@ const StorePortalPage = () => {
     try {
       const results = await searchAddressVN(addr);
       const first = results?.[0];
-      if (first && typeof first.lat === 'number' && typeof first.lng === 'number') {
+      const detail = first ? await resolvePlaceDetailVN(first) : null;
+      if (detail && typeof detail.lat === 'number' && typeof detail.lng === 'number') {
         setStoreForm((prev) => ({
           ...prev,
-          storeLat: Number(first.lat.toFixed(6)),
-          storeLng: Number(first.lng.toFixed(6)),
+          storeLat: Number(detail.lat.toFixed(6)),
+          storeLng: Number(detail.lng.toFixed(6)),
         }));
         showNotice('ok', '📍 Đã tự động cập nhật tọa độ bản đồ theo địa chỉ cửa hàng!');
       } else {
-        showNotice('err', 'Chưa tìm thấy tọa độ tự động cho địa chỉ này. Bạn có thể mở "Tùy chọn nâng cao" để nhập tay.');
+        showNotice('err', 'Chưa tìm thấy tọa độ tự động cho địa chỉ này. Bạn có thể bấm "🗺️ Ghim bản đồ" hoặc nhập tay.');
       }
     } catch {
       showNotice('err', 'Không thể tra cứu tọa độ lúc này, vui lòng thử lại.');
@@ -806,6 +810,14 @@ const StorePortalPage = () => {
                       title="Tự động cập nhật tọa độ GPS & tính khoảng cách từ địa chỉ"
                     >
                       {locatingCoords ? 'Đang tra cứu...' : '📍 Cập nhật tọa độ'}
+                    </button>
+                    <button
+                      type="button"
+                      className="spp-btn outline"
+                      onClick={() => setMapOpen(true)}
+                      title="Chọn trực tiếp vị trí cửa hàng trên bản đồ"
+                    >
+                      🗺️ Ghim bản đồ
                     </button>
                   </div>
                 </div>
@@ -1400,6 +1412,28 @@ const StorePortalPage = () => {
           </div>
         )}
       </div>
+      {mapOpen && (
+        <Suspense fallback={null}>
+          <MapPickerModal
+            open={mapOpen}
+            onClose={() => setMapOpen(false)}
+            initialLat={storeForm.storeLat !== '' && storeForm.storeLat !== null ? Number(storeForm.storeLat) : undefined}
+            initialLng={storeForm.storeLng !== '' && storeForm.storeLng !== null ? Number(storeForm.storeLng) : undefined}
+            initialAddress={storeForm.storeAddress || ''}
+            title="🗺️ Ghim tọa độ chính xác cửa hàng trên bản đồ"
+            isVi
+            onConfirm={({ lat, lng, address }) => {
+              setStoreForm((prev) => ({
+                ...prev,
+                storeLat: Number(lat.toFixed(6)),
+                storeLng: Number(lng.toFixed(6)),
+                storeAddress: prev.storeAddress?.trim() ? prev.storeAddress : address,
+              }));
+              showNotice('ok', '📍 Đã cập nhật tọa độ bản đồ cửa hàng (nhớ bấm Lưu thay đổi để đồng bộ)!');
+            }}
+          />
+        </Suspense>
+      )}
     </div>
   );
 };

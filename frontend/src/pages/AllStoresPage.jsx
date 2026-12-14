@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, lazy, Suspense } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
 import { useUserLocation } from '../context/LocationContext';
@@ -7,23 +7,35 @@ import { SERVICE_FILTERS, storeSupportsService } from '../data/serviceFilters';
 import { usePublicStores } from '../hooks/usePublicStores';
 import './AllStoresPage.css';
 
+const MapPickerModal = lazy(() => import('../components/MapPickerModal'));
+
 const AllStoresPage = () => {
   const navigate = useNavigate();
   const { lang } = useLanguage();
-  const { userLocation, locating, locError, detectCurrentLocation } = useUserLocation();
+  const {
+    userLocation,
+    locating,
+    locError,
+    locWarning,
+    detectCurrentLocation,
+    setLocationFromMap,
+  } = useUserLocation();
   const isVi = lang !== 'en';
 
   const stores = usePublicStores();
   const [search, setSearch] = useState('');
   const [selectedService, setSelectedService] = useState('ALL');
   const [sortBy, setSortBy] = useState('AUTO'); // 'AUTO' | 'NEAREST' | 'RATING'
+  const [mapOpen, setMapOpen] = useState(false);
+
+  const usableLocation = userLocation && !userLocation.isLowAccuracy ? userLocation : null;
 
   const enrichedStores = useMemo(
-    () => enrichAndSortStoresByDistance(stores, userLocation),
-    [stores, userLocation]
+    () => enrichAndSortStoresByDistance(stores, usableLocation),
+    [stores, usableLocation]
   );
 
-  const effectiveSort = sortBy === 'AUTO' ? (userLocation ? 'NEAREST' : 'DEFAULT') : sortBy;
+  const effectiveSort = sortBy === 'AUTO' ? (usableLocation ? 'NEAREST' : 'DEFAULT') : sortBy;
 
   const filteredStores = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -165,6 +177,13 @@ const AllStoresPage = () => {
               </button>
               <button
                 type="button"
+                className="asp-pill sm"
+                onClick={() => setMapOpen(true)}
+              >
+                <span>🗺️ {isVi ? 'Chọn trên bản đồ' : 'Pick on map'}</span>
+              </button>
+              <button
+                type="button"
                 className={`asp-pill sm${effectiveSort === 'RATING' ? ' active' : ''}`}
                 onClick={() => setSortBy('RATING')}
               >
@@ -176,7 +195,45 @@ const AllStoresPage = () => {
             </div>
           </div>
 
-          {!userLocation && locError && (
+          {usableLocation?.address && (
+            <div
+              style={{
+                margin: '10px 0 0',
+                padding: '9px 13px',
+                borderRadius: '10px',
+                background: '#f0fdfa',
+                color: '#0f766e',
+                fontSize: '0.85rem',
+                fontWeight: 600,
+                border: '1px solid #cceeee',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 8,
+                flexWrap: 'wrap',
+              }}
+            >
+              <span>📍 {isVi ? 'Vị trí hiện tại' : 'Location'}: <strong>{usableLocation.address}</strong></span>
+              <button
+                type="button"
+                onClick={() => setMapOpen(true)}
+                style={{
+                  border: 'none',
+                  background: '#ccfbf1',
+                  color: '#046e6e',
+                  padding: '4px 10px',
+                  borderRadius: 999,
+                  fontSize: '0.78rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                {isVi ? 'Đổi vị trí' : 'Change'}
+              </button>
+            </div>
+          )}
+
+          {(locError || locWarning) && !usableLocation && (
             <p
               role="status"
               style={{
@@ -190,7 +247,7 @@ const AllStoresPage = () => {
                 border: '1px solid #fde68a',
               }}
             >
-              ⚠️ {locError}
+              ⚠️ {locError || locWarning}
             </p>
           )}
         </div>
@@ -300,6 +357,17 @@ const AllStoresPage = () => {
           </div>
         )}
       </div>
+      {mapOpen && (
+        <Suspense fallback={null}>
+          <MapPickerModal
+            open={mapOpen}
+            onClose={() => setMapOpen(false)}
+            stores={stores}
+            isVi={isVi}
+            onConfirm={({ lat, lng, address }) => setLocationFromMap({ lat, lng, address })}
+          />
+        </Suspense>
+      )}
     </main>
   );
 };

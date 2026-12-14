@@ -1,10 +1,12 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, lazy, Suspense } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useUserLocation } from '../context/LocationContext';
-import { searchAddressVN } from '../utils/geocoding';
+import { searchAddressVN, resolvePlaceDetailVN } from '../utils/geocoding';
 import { compressImageFile } from '../utils/imageCompress';
 import { updateProfileAPI, changePasswordAPI } from '../services/api';
 import './ProfilePage.css';
+
+const MapPickerModal = lazy(() => import('../components/MapPickerModal'));
 
 const buildFormFromUser = (u) => ({
   name: u?.name || '',
@@ -17,7 +19,15 @@ const buildFormFromUser = (u) => ({
 
 const OrderHistoryPage = () => {
   const { user, logout, updateUser } = useAuth();
-  const { userLocation, locating, detectCurrentLocation, setLocationFromAddress } = useUserLocation();
+  const {
+    userLocation,
+    locating,
+    locWarning,
+    detectCurrentLocation,
+    setLocationFromAddress,
+    setLocationFromMap,
+  } = useUserLocation();
+  const [mapOpen, setMapOpen] = useState(false);
 
   const [tab, setTab] = useState('info'); // 'info' | 'password'
   const [profileForm, setProfileForm] = useState(() => buildFormFromUser(user));
@@ -68,7 +78,7 @@ const OrderHistoryPage = () => {
 
   const handleDetectAddress = async () => {
     const loc = await detectCurrentLocation({ silent: false });
-    if (loc?.address) {
+    if (loc && !loc.isLowAccuracy && loc.address) {
       setProfileForm((p) => ({ ...p, address: loc.address }));
       setShowSuggestions(false);
     }
@@ -301,14 +311,23 @@ const OrderHistoryPage = () => {
                   <label htmlFor="profile-address" className="auth-label" style={{ marginBottom: 0 }}>
                     Địa chỉ nhận / giao đồ mặc định
                   </label>
-                  <button
-                    type="button"
-                    className="cp-gps-btn"
-                    onClick={handleDetectAddress}
-                    disabled={locating}
-                  >
-                    {locating ? '⏳ Đang lấy vị trí...' : '📍 Lấy vị trí hiện tại'}
-                  </button>
+                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      className="cp-gps-btn"
+                      onClick={handleDetectAddress}
+                      disabled={locating}
+                    >
+                      {locating ? '⏳ Đang lấy vị trí...' : '📍 Lấy vị trí hiện tại'}
+                    </button>
+                    <button
+                      type="button"
+                      className="cp-gps-btn"
+                      onClick={() => setMapOpen(true)}
+                    >
+                      🗺️ Bản đồ
+                    </button>
+                  </div>
                 </div>
                 <div className="auth-input-wrapper">
                   <input
@@ -332,16 +351,30 @@ const OrderHistoryPage = () => {
                         key={item.id}
                         type="button"
                         className="cp-suggestion-item"
-                        onMouseDown={() => {
+                        onMouseDown={async (e) => {
+                          e.preventDefault();
                           setProfileForm((p) => ({ ...p, address: item.shortLabel }));
-                          setLocationFromAddress({ lat: item.lat, lng: item.lng, address: item.shortLabel });
                           setShowSuggestions(false);
+                          setAddrSuggestions([]);
+                          const detail = await resolvePlaceDetailVN(item);
+                          if (detail && typeof detail.lat === 'number' && typeof detail.lng === 'number') {
+                            setLocationFromAddress({
+                              lat: detail.lat,
+                              lng: detail.lng,
+                              address: item.shortLabel || detail.address,
+                            });
+                          }
                         }}
                       >
                         📍 {item.shortLabel}
                       </button>
                     ))}
                   </div>
+                )}
+                {locWarning && (
+                  <p style={{ margin: '6px 0 0', fontSize: 12, color: '#92400e', background: '#fef3c7', padding: '6px 10px', borderRadius: 8, border: '1px solid #fde68a' }}>
+                    ⚠️ {locWarning}
+                  </p>
                 )}
               </div>
 
@@ -435,6 +468,22 @@ const OrderHistoryPage = () => {
           )}
         </div>
       </div>
+      {mapOpen && (
+        <Suspense fallback={null}>
+          <MapPickerModal
+            open={mapOpen}
+            onClose={() => setMapOpen(false)}
+            initialLat={userLocation && !userLocation.isLowAccuracy ? userLocation.lat : undefined}
+            initialLng={userLocation && !userLocation.isLowAccuracy ? userLocation.lng : undefined}
+            initialAddress={profileForm.address || ''}
+            isVi
+            onConfirm={({ lat, lng, address }) => {
+              setLocationFromMap({ lat, lng, address });
+              setProfileForm((p) => ({ ...p, address }));
+            }}
+          />
+        </Suspense>
+      )}
     </main>
   );
 };
