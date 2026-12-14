@@ -8,6 +8,7 @@ const QR_IMAGE_SRC = '/vietqr-payment.jpg';
 
 const PaymentQRPanel = ({
   orderCode,
+  confirmToken = '',
   amount = 0,
   storeName = '',
   email = '',
@@ -42,7 +43,7 @@ const PaymentQRPanel = ({
     setSubmittingConfirm(true);
     setFeedback('');
     try {
-      const res = await customerConfirmTransferAPI(orderCode);
+      const res = await customerConfirmTransferAPI(orderCode, confirmToken);
       const data = res?.data;
       setPaymentStatus('PAID');
       setPaidMeta({

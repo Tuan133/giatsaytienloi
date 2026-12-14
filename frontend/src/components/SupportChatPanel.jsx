@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import {
-  getAccessToken,
+  getChatStreamTicketAPI,
   getChatStreamUrl,
   getMyChatThreadAPI,
   sendCustomerChatMessageAPI,
@@ -10,16 +10,26 @@ import {
 
 const SESSION_KEY = 'tlaundry_chat_session_id';
 
+const generateStrongSessionId = (prefix = 'g') => {
+  if (typeof window !== 'undefined' && window.crypto?.getRandomValues) {
+    const arr = new Uint8Array(16);
+    window.crypto.getRandomValues(arr);
+    const hex = Array.from(arr, (b) => b.toString(16).padStart(2, '0')).join('');
+    return `${prefix}_${hex}`;
+  }
+  return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 12)}`;
+};
+
 const getOrCreateGuestSessionId = () => {
   try {
     let sid = localStorage.getItem(SESSION_KEY);
-    if (!sid || sid.length < 8) {
-      sid = `g_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+    if (!sid || sid.length < 16) {
+      sid = generateStrongSessionId('g');
       localStorage.setItem(SESSION_KEY, sid);
     }
     return sid;
   } catch {
-    return `g_${Date.now().toString(36)}`;
+    return generateStrongSessionId('g');
   }
 };
 
@@ -42,8 +52,6 @@ const SupportChatPanel = ({ compact = false, onUnreadChange }) => {
   const [connected, setConnected] = useState(false);
   const [error, setError] = useState('');
   const listRef = useRef(null);
-
-  const token = isAuthenticated ? getAccessToken() : '';
 
   const applyThread = useCallback(
     (thread) => {
@@ -70,8 +78,19 @@ const SupportChatPanel = ({ compact = false, onUnreadChange }) => {
       })
       .catch(() => {});
 
-    const streamUrl = getChatStreamUrl({ sessionId, token: token || '' });
-    if (typeof EventSource !== 'undefined') {
+    const openStream = async () => {
+      if (typeof EventSource === 'undefined' || closed) return;
+      let ticket = '';
+      if (isAuthenticated) {
+        try {
+          const tRes = await getChatStreamTicketAPI();
+          ticket = tRes?.ticket || '';
+        } catch {
+          ticket = '';
+        }
+      }
+      if (closed) return;
+      const streamUrl = getChatStreamUrl({ sessionId, ticket });
       es = new EventSource(streamUrl);
       es.addEventListener('open', () => {
         if (!closed) setConnected(true);
@@ -89,7 +108,9 @@ const SupportChatPanel = ({ compact = false, onUnreadChange }) => {
       es.onerror = () => {
         if (!closed) setConnected(false);
       };
-    }
+    };
+
+    openStream();
 
     fallbackTimer = setInterval(() => {
       if (document.visibilityState === 'visible') {
@@ -106,7 +127,7 @@ const SupportChatPanel = ({ compact = false, onUnreadChange }) => {
       if (es) es.close();
       if (fallbackTimer) clearInterval(fallbackTimer);
     };
-  }, [sessionId, token, applyThread]);
+  }, [sessionId, isAuthenticated, applyThread]);
 
   useEffect(() => {
     const el = listRef.current;

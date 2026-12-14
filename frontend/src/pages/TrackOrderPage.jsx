@@ -614,12 +614,18 @@ export default function TrackOrderPage() {
                           {currentOrder.shipperPhone && (
                             <>
                               {' '}
-                              <a
-                                href={`tel:${currentOrder.shipperPhone}`}
-                                style={{ color: '#046e6e', fontWeight: 800, textDecoration: 'underline' }}
-                              >
-                                Gọi shipper: {currentOrder.shipperPhone}
-                              </a>
+                              {currentOrder.shipperPhone.includes('*') ? (
+                                <span style={{ color: '#046e6e', fontWeight: 700 }}>
+                                  📞 SĐT shipper: {currentOrder.shipperPhone} (đăng nhập để xem đầy đủ)
+                                </span>
+                              ) : (
+                                <a
+                                  href={`tel:${currentOrder.shipperPhone}`}
+                                  style={{ color: '#046e6e', fontWeight: 800, textDecoration: 'underline' }}
+                                >
+                                  Gọi shipper: {currentOrder.shipperPhone}
+                                </a>
+                              )}
                             </>
                           )}
                         </p>

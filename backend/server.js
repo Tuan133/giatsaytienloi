@@ -1,5 +1,6 @@
 import express from 'express';
 import crypto from 'crypto';
+import bcrypt from 'bcryptjs';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import helmet from 'helmet';
@@ -37,7 +38,9 @@ import {
   saveRoleMediaOnFirebase,
   deleteRoleMediaOnFirebase,
   listRoleMediaOnFirebase,
+  isValidMediaSource,
 } from './services/mediaStorage.js';
+import { hashIfPlain } from './models/accountModelFactory.js';
 import {
   sendBookingConfirmation,   // Gửi email xác nhận đơn hàng: To=khách, BCC=admin
   sendForgotPasswordEmail,   // Gửi mật khẩu mới về Gmail khách hàng khi quên mật khẩu
@@ -118,16 +121,13 @@ const allowedOrigins = [
   'http://127.0.0.1:5173',
   'https://giatsaytienloi.com',
   'https://www.giatsaytienloi.com',
+  'https://giatsaytienloi.vercel.app',
   ...clientUrls
 ];
 
 app.use(cors({
   origin: (origin, callback) => {
-    if (
-      !origin ||
-      allowedOrigins.includes(origin) ||
-      (typeof origin === 'string' && origin.endsWith('.vercel.app'))
-    ) {
+    if (!origin || allowedOrigins.includes(origin)) {
       callback(null, true);
     } else {
       callback(new Error('Tên miền không được cấp quyền bởi CORS policy!'));
@@ -148,9 +148,38 @@ const limiter = rateLimit({
 
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 100,
+  max: 15,
+  skipSuccessfulRequests: true,
   skip: (req) => isDev || req.ip === '127.0.0.1' || req.ip === '::1' || req.ip === '::ffff:127.0.0.1',
-  message: { success: false, message: 'Quá nhiều lần đăng nhập thất bại. Vui lòng thử lại sau 15 phút!' }
+  message: { success: false, message: 'Quá nhiều lần thử đăng nhập thất bại. Vui lòng thử lại sau 15 phút!' }
+});
+
+const forgotPasswordLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+  skip: (req) => isDev || req.ip === '127.0.0.1' || req.ip === '::1' || req.ip === '::ffff:127.0.0.1',
+  message: { success: false, message: 'Quá nhiều yêu cầu khôi phục mật khẩu. Vui lòng thử lại sau 15 phút!' }
+});
+
+const trackLimiter = rateLimit({
+  windowMs: 5 * 60 * 1000,
+  max: 40,
+  skip: (req) => isDev || req.ip === '127.0.0.1' || req.ip === '::1' || req.ip === '::ffff:127.0.0.1',
+  message: { success: false, message: 'Bạn tra cứu quá nhanh, vui lòng đợi ít phút!' }
+});
+
+const paymentActionLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  max: 25,
+  skip: (req) => isDev || req.ip === '127.0.0.1' || req.ip === '::1' || req.ip === '::ffff:127.0.0.1',
+  message: { success: false, message: 'Quá nhiều thao tác xác nhận thanh toán, vui lòng thử lại sau!' }
+});
+
+const publicWriteLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  max: 40,
+  skip: (req) => isDev || req.ip === '127.0.0.1' || req.ip === '::1' || req.ip === '::ffff:127.0.0.1',
+  message: { success: false, message: 'Gửi yêu cầu quá nhanh, vui lòng thử lại sau ít phút!' }
 });
 
 app.use('/api', limiter);
@@ -317,6 +346,44 @@ const fetchCustomerOwnedBookings = async (user) => {
   return merged;
 };
 
+const resolveOptionalUserFromReq = async (req) => {
+  const authHeader = req.headers.authorization || '';
+  if (!authHeader.startsWith('Bearer ')) return null;
+  try {
+    const token = authHeader.split(' ')[1];
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const user = await User.findById(decoded.id, decoded.role).select('-password -refreshToken');
+    if (!user || !user.isActive) return null;
+    if ((user.role === 'STORE' || user.role === 'SHIPPER') && user.approvalStatus !== 'APPROVED') {
+      return null;
+    }
+    return user;
+  } catch {
+    return null;
+  }
+};
+
+const stripBookingSecrets = (doc) => {
+  if (!doc || typeof doc !== 'object') return doc;
+  const copy = { ...doc };
+  delete copy.paymentConfirmToken;
+  return copy;
+};
+
+const sanitizeBookingForShipper = (doc) => {
+  const copy = stripBookingSecrets(doc);
+  if (!copy || typeof copy !== 'object') return copy;
+  delete copy.email;
+  delete copy.paymentTransactionId;
+  return copy;
+};
+
+const maskPhone = (phone = '') => {
+  const clean = String(phone || '').trim();
+  if (clean.length < 7) return clean ? '***' : '';
+  return `${clean.slice(0, 3)}***${clean.slice(-3)}`;
+};
+
 const formatShipperLabel = (rawName) => {
   const clean = (rawName || '').trim().replace(/^shipper\s+/i, '').trim();
   return clean ? `Shipper ${clean}` : 'Shipper giatsaytienloi';
@@ -391,12 +458,30 @@ app.post('/api/auth/register', authLimiter, validate(registerSchema), async (req
     }
 
     const assignedRole = accountType === 'SHIPPER' ? 'SHIPPER' : 'CUSTOMER';
+    if (assignedRole === 'SHIPPER') {
+      const shipperUser = await User.create({
+        name,
+        email,
+        password,
+        phone: phone || '',
+        role: 'SHIPPER',
+        approvalStatus: 'PENDING',
+      });
+
+      return res.status(201).json({
+        success: true,
+        pendingApproval: true,
+        message: 'Đăng ký tài khoản Shipper thành công! Tài khoản đang chờ Admin phê duyệt để nhận đơn.',
+        user: buildUserPayload(shipperUser),
+      });
+    }
+
     const user = await User.create({
       name,
       email,
       password,
       phone: phone || '',
-      role: assignedRole,
+      role: 'CUSTOMER',
       approvalStatus: 'APPROVED',
     });
 
@@ -433,7 +518,24 @@ app.post('/api/auth/login', authLimiter, validate(loginSchema), async (req, res,
     const email = String(req.body.email || '').trim().toLowerCase();
 
     const user = await findUserByEmail(email);
-    if (!user || !(await user.matchPassword(password))) {
+    let matchedPassword = false;
+    let activatedTempPassword = false;
+
+    if (user) {
+      if (await user.matchPassword(password)) {
+        matchedPassword = true;
+      } else if (
+        user.pendingTempPasswordHash &&
+        user.pendingTempPasswordExpiresAt &&
+        new Date(user.pendingTempPasswordExpiresAt).getTime() > Date.now() &&
+        (await bcrypt.compare(password, user.pendingTempPasswordHash))
+      ) {
+        matchedPassword = true;
+        activatedTempPassword = true;
+      }
+    }
+
+    if (!user || !matchedPassword) {
       return res.status(401).json({ success: false, message: 'Email hoặc mật khẩu không chính xác!' });
     }
 
@@ -441,19 +543,25 @@ app.post('/api/auth/login', authLimiter, validate(loginSchema), async (req, res,
       return res.status(403).json({ success: false, message: 'Tài khoản đã bị khoá! Vui lòng liên hệ Admin.' });
     }
 
-    if (user.role === 'STORE' && user.approvalStatus !== 'APPROVED') {
+    if ((user.role === 'STORE' || user.role === 'SHIPPER') && user.approvalStatus !== 'APPROVED') {
+      const roleLabel = user.role === 'SHIPPER' ? 'Shipper' : 'cửa hàng';
       return res.status(403).json({
         success: false,
         message: user.approvalStatus === 'REJECTED'
-          ? 'Yêu cầu đăng ký cửa hàng của bạn đã bị từ chối. Vui lòng liên hệ Admin!'
-          : 'Tài khoản cửa hàng đang chờ Admin phê duyệt để hoạt động!',
+          ? `Yêu cầu đăng ký tài khoản ${roleLabel} của bạn đã bị từ chối. Vui lòng liên hệ Admin!`
+          : `Tài khoản ${roleLabel} đang chờ Admin phê duyệt để hoạt động!`,
       });
     }
 
     const accessToken = generateAccessToken(user);
     const refreshToken = generateRefreshToken(user);
 
-    // Cập nhật refresh token trong DB
+    // Kích hoạt mật khẩu tạm (nếu đăng nhập bằng mã khôi phục) + cập nhật refresh token
+    if (activatedTempPassword) {
+      user.password = user.pendingTempPasswordHash;
+      user.pendingTempPasswordHash = null;
+      user.pendingTempPasswordExpiresAt = null;
+    }
     user.refreshToken = refreshToken;
     await user.save({ validateBeforeSave: false });
 
@@ -503,12 +611,13 @@ app.post('/api/auth/refresh-token', async (req, res, next) => {
       return res.status(403).json({ success: false, message: 'Tài khoản đã bị khoá!' });
     }
 
-    if (user.role === 'STORE' && user.approvalStatus !== 'APPROVED') {
+    if ((user.role === 'STORE' || user.role === 'SHIPPER') && user.approvalStatus !== 'APPROVED') {
+      const roleLabel = user.role === 'SHIPPER' ? 'Shipper' : 'cửa hàng';
       return res.status(403).json({
         success: false,
         message: user.approvalStatus === 'REJECTED'
-          ? 'Tài khoản cửa hàng đã bị từ chối phê duyệt.'
-          : 'Tài khoản cửa hàng đang chờ Admin phê duyệt!',
+          ? `Tài khoản ${roleLabel} đã bị từ chối phê duyệt.`
+          : `Tài khoản ${roleLabel} đang chờ Admin phê duyệt!`,
       });
     }
 
@@ -586,6 +695,9 @@ app.put('/api/auth/me', protect, async (req, res, next) => {
 
     if (typeof avatar === 'string') {
       const cleanAvatar = avatar.trim();
+      if (cleanAvatar && !isValidMediaSource(cleanAvatar)) {
+        return res.status(400).json({ success: false, message: 'Định dạng ảnh đại diện không hợp lệ (chỉ hỗ trợ PNG, JPG, WEBP, GIF hoặc HTTPS URL)!' });
+      }
       if (Buffer.byteLength(cleanAvatar, 'utf8') > 300 * 1024) {
         return res.status(400).json({ success: false, message: 'Ảnh đại diện quá lớn (tối đa 300KB)!' });
       }
@@ -654,9 +766,19 @@ app.put('/api/auth/change-password', protect, validate(changePasswordSchema), as
     }
 
     user.password = newPassword;
+    user.pendingTempPasswordHash = null;
+    user.pendingTempPasswordExpiresAt = null;
+    const newAccessToken = generateAccessToken(user);
+    const newRefreshToken = generateRefreshToken(user);
+    user.refreshToken = newRefreshToken;
     await user.save();
 
-    res.json({ success: true, message: 'Đổi mật khẩu thành công!' });
+    res.json({
+      success: true,
+      message: 'Đổi mật khẩu thành công!',
+      accessToken: newAccessToken,
+      refreshToken: newRefreshToken,
+    });
   } catch (error) {
     next(error);
   }
@@ -667,19 +789,19 @@ app.put('/api/auth/change-password', protect, validate(changePasswordSchema), as
  * Tạo mật khẩu mới và gửi tự động từ Gmail của dự án (thinhvatuan05@gmail.com) về Gmail khách hàng
  * Public
  */
-app.post('/api/auth/forgot-password', authLimiter, async (req, res, next) => {
+app.post('/api/auth/forgot-password', forgotPasswordLimiter, async (req, res, next) => {
   try {
     const email = String(req.body?.email || '').trim().toLowerCase();
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return res.status(400).json({ success: false, message: 'Vui lòng nhập địa chỉ Gmail hợp lệ!' });
+      return res.status(400).json({ success: false, message: 'Vui lòng nhập địa chỉ Email hợp lệ!' });
     }
 
+    const genericSuccessMsg =
+      'Nếu email tồn tại và đang hoạt động trong hệ thống, mật khẩu tạm thời đã được gửi tới hộp thư của bạn (có hiệu lực 15 phút).';
+
     const user = await findUserByEmail(email);
-    if (!user) {
-      return res.status(404).json({ success: false, message: 'Không tìm thấy tài khoản nào đăng ký với email này!' });
-    }
-    if (!user.isActive) {
-      return res.status(403).json({ success: false, message: 'Tài khoản này đang bị khoá, vui lòng liên hệ Admin!' });
+    if (!user || !user.isActive) {
+      return res.json({ success: true, message: genericSuccessMsg });
     }
 
     const tempPassword = `Gstl@${crypto.randomInt(100000, 999999)}`;
@@ -693,17 +815,19 @@ app.post('/api/auth/forgot-password', authLimiter, async (req, res, next) => {
       return res.status(mailResult.notConfigured ? 503 : 502).json({
         success: false,
         message: mailResult.notConfigured
-          ? 'Hệ thống chưa điền Gmail App Password cho thinhvatuan05@gmail.com trong clear/backend/.env (EMAIL_PASS), nên chưa thể gửi mail tự động!'
-          : `Không thể gửi email tới ${user.email}: ${mailResult.error}`,
+          ? 'Dịch vụ gửi email khôi phục mật khẩu hiện tạm thời chưa sẵn sàng. Vui lòng thử lại sau!'
+          : 'Không thể gửi email khôi phục lúc này, vui lòng thử lại sau!',
       });
     }
 
-    user.password = tempPassword;
+    // Lưu mật khẩu tạm (TTL 15 phút) — KHÔNG ghi đè mật khẩu cũ cho đến khi chủ tài khoản đăng nhập thành công
+    user.pendingTempPasswordHash = await hashIfPlain(tempPassword);
+    user.pendingTempPasswordExpiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
     await user.save({ validateBeforeSave: false });
 
     res.json({
       success: true,
-      message: `Mật khẩu mới đã được gửi từ ${process.env.EMAIL_USER || 'thinhvatuan05@gmail.com'} tới ${user.email}. Vui lòng kiểm tra hộp thư đến (hoặc Spam)!`,
+      message: genericSuccessMsg,
     });
   } catch (error) {
     next(error);
@@ -919,21 +1043,15 @@ app.post('/api/bookings', validate(bookingSchema), async (req, res, next) => {
     // req.body đã được validate & sanitize bởi Zod (bookingSchema)
     const { serviceType } = req.body;
 
-    // Tự động liên kết với user nếu có JWT trong header
-    let userId = null;
-    const authHeader = req.headers.authorization;
-    if (authHeader && authHeader.startsWith('Bearer')) {
-      try {
-        const token = authHeader.split(' ')[1];
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
-        const user = await User.findById(decoded.id);
-        if (user && user.isActive) userId = user._id;
-      } catch {
-        // Bỏ qua nếu token không hợp lệ - vẫn cho đặt đơn
-      }
-    }
+    const authUser = await resolveOptionalUserFromReq(req);
+    const userId = authUser ? authUser._id : null;
 
-    const randomOrderCode = 'TL-' + Math.floor(100000 + Math.random() * 900000);
+    let randomOrderCode = 'TL-' + crypto.randomInt(100000, 1000000);
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const conflict = await Booking.findOne({ orderCode: randomOrderCode });
+      if (!conflict) break;
+      randomOrderCode = 'TL-' + crypto.randomInt(100000, 1000000);
+    }
 
     // Tính khoảng cách & phí ship phía server (1-2km đầu: 15.000₫, mỗi 1km tiếp theo: +5.000₫)
     const customerLat =
@@ -948,6 +1066,12 @@ app.post('/api/bookings', validate(bookingSchema), async (req, res, next) => {
     let storeDoc = null;
     if (req.body.storeId) {
       storeDoc = await Store.findOne({ storeId: req.body.storeId });
+      if (!storeDoc) {
+        return res.status(400).json({
+          success: false,
+          message: 'Chi nhánh bạn chọn không tồn tại trên hệ thống!',
+        });
+      }
     }
     if (!storeDoc && req.body.storeName) {
       storeDoc = await Store.findOne({ storeName: req.body.storeName });
@@ -979,33 +1103,19 @@ app.post('/api/bookings', validate(bookingSchema), async (req, res, next) => {
         storeDoc.storeLat,
         storeDoc.storeLng
       );
-    } else if (
-      typeof req.body.distanceKm === 'number' &&
-      !Number.isNaN(req.body.distanceKm) &&
-      req.body.distanceKm >= 0
-    ) {
-      computedDistanceKm = req.body.distanceKm;
     }
 
     const distanceKm =
       computedDistanceKm !== null ? Number(computedDistanceKm.toFixed(2)) : null;
     const shippingFee =
-      distanceKm !== null
-        ? calculateDistanceShippingFee(distanceKm)
-        : Math.max(
-            15000,
-            typeof req.body.shippingFee === 'number' && req.body.shippingFee >= 0
-              ? Math.round(req.body.shippingFee)
-              : 15000
-          );
+      distanceKm !== null ? calculateDistanceShippingFee(distanceKm) : 15000;
     const storeExpressRate =
-      typeof storeDoc?.expressFee === 'number'
-        ? storeDoc.expressFee
-        : Number(req.body.expressFee) || 30000;
+      typeof storeDoc?.expressFee === 'number' ? storeDoc.expressFee : 30000;
     const expressSurcharge =
       req.body.deliverySpeed === 'express' ? storeExpressRate : 0;
     const totalAmount = shippingFee + expressSurcharge;
     const normalizedEmail = String(req.body.email || '').trim().toLowerCase();
+    const paymentConfirmToken = crypto.randomBytes(24).toString('hex');
 
     const newBooking = await Booking.create({
       ...req.body,
@@ -1025,6 +1135,7 @@ app.post('/api/bookings', validate(bookingSchema), async (req, res, next) => {
       paymentTransactionId: '',
       paymentGateway: '',
       paymentNote: '',
+      paymentConfirmToken,
       orderCode: randomOrderCode,
       serviceType: serviceType || 'Giặt Ủi Gia Đình',
       userId // sẽ là null nếu khách chưa đăng nhập
@@ -1040,7 +1151,8 @@ app.post('/api/bookings', validate(bookingSchema), async (req, res, next) => {
       success: true,
       message: 'Đặt lịch thành công! Mã đơn hàng của bạn là: ' + newBooking.orderCode,
       orderCode: newBooking.orderCode,
-      data: newBooking
+      paymentConfirmToken,
+      data: stripBookingSecrets(newBooking)
     });
   } catch (error) {
     next(error);
@@ -1065,7 +1177,7 @@ app.get('/api/bookings/my-orders', protect, authorize('CUSTOMER'), async (req, r
 
     const total = matched.length;
     const start = (pageNum - 1) * limitNum;
-    const bookings = matched.slice(start, start + limitNum);
+    const bookings = matched.slice(start, start + limitNum).map(stripBookingSecrets);
 
     res.json({
       success: true,
@@ -1085,13 +1197,21 @@ app.get('/api/bookings/my-orders', protect, authorize('CUSTOMER'), async (req, r
  * Theo dõi trạng thái đơn giặt theo mã đơn
  * Public - Có thể xem bằng mã đơn (không cần đăng nhập)
  */
-app.get('/api/bookings/:orderCode/track', async (req, res, next) => {
+app.get('/api/bookings/:orderCode/track', trackLimiter, async (req, res, next) => {
   try {
     const rawCode = (req.params.orderCode || '').trim();
     const booking = await findBookingByOrderCode(rawCode);
     if (!booking) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy đơn hàng với mã này!' });
     }
+
+    const viewer = await resolveOptionalUserFromReq(req);
+    const canSeeFullPhone = Boolean(
+      viewer &&
+        (['ADMIN', 'STAFF'].includes(viewer.role) ||
+          (viewer.role === 'SHIPPER' && booking.shipperId === viewer._id) ||
+          isBookingOwnedByCustomer(booking, viewer))
+    );
 
     // Trả về thông tin trạng thái và dịch vụ cần thiết (bảo mật không lộ email/sđt đầy đủ khi tra cứu công khai)
     const {
@@ -1137,7 +1257,7 @@ app.get('/api/bookings/:orderCode/track', async (req, res, next) => {
         storeArrivalPhoto: storeArrivalPhoto || '',
         storeArrivalPhotoAt: storeArrivalPhotoAt || null,
         shipperName: shipperName || '',
-        shipperPhone: shipperPhone || '',
+        shipperPhone: canSeeFullPhone ? (shipperPhone || '') : maskPhone(shipperPhone || ''),
         shipperMessage: shipperMessage || '',
       }
     });
@@ -1196,13 +1316,31 @@ app.get('/api/bookings/:orderCode/payment-status', async (req, res, next) => {
  * Khách bấm "Đã chuyển khoản" -> xác nhận thanh toán thành công ngay (không cần Admin duyệt)
  * Public
  */
-app.post('/api/bookings/:orderCode/customer-confirm-transfer', async (req, res, next) => {
+app.post('/api/bookings/:orderCode/customer-confirm-transfer', paymentActionLimiter, async (req, res, next) => {
   try {
     const rawCode = (req.params.orderCode || '').trim();
     const booking = await findBookingByOrderCode(rawCode);
     if (!booking) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy đơn hàng!' });
     }
+
+    const providedToken = String(req.body?.confirmToken || '').trim();
+    const hasValidConfirmToken =
+      Boolean(booking.paymentConfirmToken) &&
+      safeSecretEquals(providedToken, booking.paymentConfirmToken);
+    const caller = await resolveOptionalUserFromReq(req);
+    const isAuthorizedOwnerOrStaff = Boolean(
+      caller &&
+        (['ADMIN', 'STAFF'].includes(caller.role) || isBookingOwnedByCustomer(booking, caller))
+    );
+
+    if (!hasValidConfirmToken && !isAuthorizedOwnerOrStaff) {
+      return res.status(403).json({
+        success: false,
+        message: 'Bạn không có quyền xác nhận thanh toán cho đơn hàng này!',
+      });
+    }
+
     if (booking.status === 'CANCELLED') {
       return res.status(400).json({ success: false, message: 'Đơn hàng đã bị hủy, không thể xác nhận chuyển khoản!' });
     }
@@ -1365,7 +1503,7 @@ app.get('/api/bookings', protect, authorize('ADMIN', 'STAFF'), async (req, res, 
     const allMatched = await Booking.find(filter).sort({ createdAt: -1 });
     const total = allMatched.length;
     const start = (pageNum - 1) * limitNum;
-    const bookings = allMatched.slice(start, start + limitNum);
+    const bookings = allMatched.slice(start, start + limitNum).map(stripBookingSecrets);
 
     res.json({
       success: true,
@@ -1428,7 +1566,9 @@ app.put('/api/bookings/:id/status', protect, authorize('ADMIN', 'STAFF', 'SHIPPE
     existing.shipperMessage = buildStatusShipperMessage(status, existing, req.user);
     await existing.save();
 
-    res.json({ success: true, message: 'Cập nhật trạng thái thành công!', data: existing });
+    const safeBooking =
+      req.user.role === 'SHIPPER' ? sanitizeBookingForShipper(existing) : stripBookingSecrets(existing);
+    res.json({ success: true, message: 'Cập nhật trạng thái thành công!', data: safeBooking });
   } catch (error) {
     next(error);
   }
@@ -1464,6 +1604,9 @@ app.put('/api/bookings/:id/photos', protect, authorize('ADMIN', 'STAFF', 'SHIPPE
 
     if (typeof pickupPhoto === 'string') {
       const clean = pickupPhoto.trim();
+      if (clean && !isValidMediaSource(clean)) {
+        return res.status(400).json({ success: false, message: 'Định dạng ảnh lấy hàng không hợp lệ!' });
+      }
       if (Buffer.byteLength(clean, 'utf8') > 450 * 1024) {
         return res.status(400).json({ success: false, message: 'Ảnh lấy hàng quá lớn, vui lòng chọn ảnh nhỏ hơn!' });
       }
@@ -1480,6 +1623,9 @@ app.put('/api/bookings/:id/photos', protect, authorize('ADMIN', 'STAFF', 'SHIPPE
 
     if (typeof storeArrivalPhoto === 'string') {
       const clean = storeArrivalPhoto.trim();
+      if (clean && !isValidMediaSource(clean)) {
+        return res.status(400).json({ success: false, message: 'Định dạng ảnh đưa hàng đến tiệm không hợp lệ!' });
+      }
       if (Buffer.byteLength(clean, 'utf8') > 450 * 1024) {
         return res.status(400).json({ success: false, message: 'Ảnh đưa hàng đến tiệm quá lớn, vui lòng chọn ảnh nhỏ hơn!' });
       }
@@ -1536,7 +1682,9 @@ app.put('/api/bookings/:id/photos', protect, authorize('ADMIN', 'STAFF', 'SHIPPE
       }
     }
 
-    res.json({ success: true, message: 'Đã cập nhật hình ảnh đơn hàng lên Firebase!', data: existing });
+    const safeBooking =
+      req.user.role === 'SHIPPER' ? sanitizeBookingForShipper(existing) : stripBookingSecrets(existing);
+    res.json({ success: true, message: 'Đã cập nhật hình ảnh đơn hàng lên Firebase!', data: safeBooking });
   } catch (error) {
     next(error);
   }
@@ -1581,12 +1729,14 @@ app.get('/api/shipper/bookings', protect, authorize('SHIPPER', 'ADMIN'), async (
     // Mỗi Shipper chỉ thấy: (1) đơn của riêng mình, và (2) đơn mới chưa có shipper nào nhận
     const bookings =
       req.user.role === 'SHIPPER'
-        ? rawBookings.filter(
-            (b) =>
-              b.shipperId === req.user._id ||
-              (!b.shipperId && b.status !== 'COMPLETED' && b.status !== 'CANCELLED')
-          )
-        : rawBookings;
+        ? rawBookings
+            .filter(
+              (b) =>
+                b.shipperId === req.user._id ||
+                (!b.shipperId && b.status !== 'COMPLETED' && b.status !== 'CANCELLED')
+            )
+            .map(sanitizeBookingForShipper)
+        : rawBookings.map(stripBookingSecrets);
 
     res.json({ success: true, count: bookings.length, data: bookings.slice(0, 150) });
   } catch (error) {
@@ -1633,7 +1783,7 @@ app.post('/api/shipper/bookings/:id/claim', protect, authorize('SHIPPER'), async
     res.json({
       success: true,
       message: `Bạn đã nhận đơn ${existing.orderCode}! Đã gửi thông báo cho khách hàng.`,
-      data: existing,
+      data: sanitizeBookingForShipper(existing),
     });
   } catch (error) {
     next(error);
@@ -1645,7 +1795,7 @@ app.post('/api/shipper/bookings/:id/claim', protect, authorize('SHIPPER'), async
 // CONTACT APIS
 // ═══════════════════════════════════════════════════════════════════════════════
 
-app.post('/api/contact', validate(contactSchema), async (req, res, next) => {
+app.post('/api/contact', publicWriteLimiter, validate(contactSchema), async (req, res, next) => {
   try {
     // req.body đã được validate & sanitize bởi Zod (contactSchema)
     const cleanSessionId = String(req.body.sessionId || '')
@@ -1748,6 +1898,8 @@ app.get('/api/contact/my-store-thread', async (req, res, next) => {
       return res.json({ success: true, data: [] });
     }
 
+    const validGuestSid = cleanSessionId.length >= 16 ? cleanSessionId : '';
+
     const storeDoc = await findStoreByIdentifier(storeIdParam);
     const targetIds = new Set([storeIdParam, storeDoc?.storeId].filter(Boolean));
     const targetNames = new Set([storeDoc?.storeName, storeDoc?.storeNameEn].filter(Boolean));
@@ -1764,11 +1916,11 @@ app.get('/api/contact/my-store-thread', async (req, res, next) => {
         const emailMatch =
           Boolean(identity.customerEmail) &&
           String(c.email || '').trim().toLowerCase() === identity.customerEmail.trim().toLowerCase();
-        const sessionMatch = Boolean(cleanSessionId && c.sessionId && c.sessionId === cleanSessionId);
+        const sessionMatch = Boolean(validGuestSid && c.sessionId && c.sessionId === validGuestSid);
         return emailMatch || sessionMatch;
       }
 
-      return !c.userId && Boolean(cleanSessionId && c.sessionId === cleanSessionId);
+      return !c.userId && Boolean(validGuestSid && c.sessionId === validGuestSid);
     });
 
     const sanitized = matched.map((c) => ({
@@ -2016,14 +2168,22 @@ app.put('/api/store/profile', protect, authorize('STORE'), async (req, res, next
     }
 
     if (typeof body.storeImg === 'string') {
-      updateData.storeImg = body.storeImg.trim();
+      const cleanCover = body.storeImg.trim();
+      if (cleanCover && !isValidMediaSource(cleanCover)) {
+        return res.status(400).json({ success: false, message: 'Định dạng ảnh đại diện cửa hàng không hợp lệ!' });
+      }
+      updateData.storeImg = cleanCover;
     }
 
     if (Array.isArray(body.storeGallery)) {
-      updateData.storeGallery = body.storeGallery
+      const cleanedGallery = body.storeGallery
         .filter((u) => typeof u === 'string' && u.trim().length > 0)
         .map((u) => u.trim())
         .slice(0, 8);
+      if (cleanedGallery.some((u) => !isValidMediaSource(u))) {
+        return res.status(400).json({ success: false, message: 'Ảnh trong bộ sưu tập phải đúng định dạng ảnh (PNG, JPG, WEBP, GIF) hoặc HTTPS URL!' });
+      }
+      updateData.storeGallery = cleanedGallery;
     }
 
     if (Array.isArray(body.servicesVi)) {
@@ -2512,36 +2672,72 @@ app.get('/api/media/my', protect, async (req, res, next) => {
 // REALTIME SUPPORT CHAT APIS (Khách hàng <-> Admin qua Firebase Firestore + SSE)
 // ═══════════════════════════════════════════════════════════════════════════════
 
-const resolveChatIdentity = async (req, rawSessionId = '') => {
+const sseTickets = new Map();
+
+const createSseTicket = (user) => {
+  const now = Date.now();
+  for (const [k, v] of sseTickets.entries()) {
+    if (v.expiresAt <= now) sseTickets.delete(k);
+  }
+  const ticket = crypto.randomBytes(24).toString('hex');
+  sseTickets.set(ticket, {
+    userId: user._id,
+    role: user.role,
+    expiresAt: now + 30000,
+  });
+  return ticket;
+};
+
+const consumeSseTicket = async (rawTicket = '') => {
+  const key = String(rawTicket || '').trim();
+  if (!key) return null;
+  const entry = sseTickets.get(key);
+  sseTickets.delete(key);
+  if (!entry || entry.expiresAt <= Date.now()) return null;
+  const user = await User.findById(entry.userId, entry.role).select('-password -refreshToken');
+  if (!user || !user.isActive) return null;
+  return user;
+};
+
+const buildIdentityFromUser = (user) => {
+  if (!user || !user.isActive) return null;
+  if (user.role === 'ADMIN' || user.role === 'STAFF') {
+    return { isAdmin: true, user };
+  }
+  return {
+    isAdmin: false,
+    user,
+    threadId: `customer_${user._id}`,
+    customerId: user._id,
+    customerName: user.name || 'Khách hàng',
+    customerEmail: user.email || '',
+    customerPhone: user.phone || '',
+  };
+};
+
+const resolveChatIdentity = async (req, rawSessionId = '', { allowSseTicket = false } = {}) => {
   const authHeader = req.headers.authorization || '';
   const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.split(' ')[1] : '';
-  const token = bearerToken || String(req.query?.token || '').trim();
 
-  if (token) {
+  if (bearerToken) {
     try {
-      const decoded = jwt.verify(token, process.env.JWT_SECRET);
-      const user = await User.findById(decoded.id);
-      if (user && user.isActive) {
-        if (user.role === 'ADMIN' || user.role === 'STAFF') {
-          return { isAdmin: true, user };
-        }
-        return {
-          isAdmin: false,
-          user,
-          threadId: `customer_${user._id}`,
-          customerId: user._id,
-          customerName: user.name || 'Khách hàng',
-          customerEmail: user.email || '',
-          customerPhone: user.phone || '',
-        };
-      }
+      const decoded = jwt.verify(bearerToken, process.env.JWT_SECRET);
+      const user = await User.findById(decoded.id, decoded.role).select('-password -refreshToken');
+      const built = buildIdentityFromUser(user);
+      if (built) return built;
     } catch {
-      /* fallback to guest session */
+      /* fallback to SSE ticket / guest session */
     }
   }
 
+  if (allowSseTicket && req.query?.ticket) {
+    const ticketUser = await consumeSseTicket(req.query.ticket);
+    const built = buildIdentityFromUser(ticketUser);
+    if (built) return built;
+  }
+
   const cleanSid = String(rawSessionId || '').trim().replace(/[^a-zA-Z0-9_-]/g, '');
-  if (!cleanSid || cleanSid.length < 8) return null;
+  if (!cleanSid || cleanSid.length < 16) return null;
   return {
     isAdmin: false,
     user: null,
@@ -2552,6 +2748,11 @@ const resolveChatIdentity = async (req, rawSessionId = '') => {
     customerPhone: '',
   };
 };
+
+app.post('/api/chat/stream-ticket', protect, (req, res) => {
+  const ticket = createSseTicket(req.user);
+  res.json({ success: true, ticket, expiresInMs: 30000 });
+});
 
 app.get('/api/chat/my-thread', async (req, res, next) => {
   try {
@@ -2572,13 +2773,16 @@ app.get('/api/chat/my-thread', async (req, res, next) => {
       });
     }
     const data = snap.data();
-    res.json({ success: true, data: { _id: snap.id, ...data } });
+    const safeThread = identity.user
+      ? { _id: snap.id, ...data }
+      : { _id: snap.id, customerName: data.customerName, messages: data.messages || [], unreadByCustomer: Number(data.unreadByCustomer || 0) };
+    res.json({ success: true, data: safeThread });
   } catch (error) {
     next(error);
   }
 });
 
-app.post('/api/chat/send', async (req, res, next) => {
+app.post('/api/chat/send', publicWriteLimiter, async (req, res, next) => {
   try {
     const { sessionId, senderName, text } = req.body || {};
     const cleanText = String(text || '').trim().slice(0, 1000);
@@ -2650,7 +2854,7 @@ app.post('/api/chat/read', async (req, res, next) => {
 });
 
 app.get('/api/chat/stream', async (req, res) => {
-  const identity = await resolveChatIdentity(req, req.query?.sessionId);
+  const identity = await resolveChatIdentity(req, req.query?.sessionId, { allowSseTicket: true });
   if (!identity) {
     return res.status(401).json({ success: false, message: 'Thiếu thông tin phiên chat!' });
   }
@@ -2684,9 +2888,15 @@ app.get('/api/chat/stream', async (req, res) => {
       .doc(identity.threadId)
       .onSnapshot(
         (snap) => {
-          const thread = snap.exists
-            ? { _id: snap.id, ...snap.data() }
-            : { _id: identity.threadId, customerName: identity.customerName, messages: [], unreadByCustomer: 0 };
+          let thread;
+          if (snap.exists) {
+            const d = snap.data();
+            thread = identity.user
+              ? { _id: snap.id, ...d }
+              : { _id: snap.id, customerName: d.customerName, messages: d.messages || [], unreadByCustomer: Number(d.unreadByCustomer || 0) };
+          } else {
+            thread = { _id: identity.threadId, customerName: identity.customerName, messages: [], unreadByCustomer: 0 };
+          }
           res.write(`event: thread\ndata: ${JSON.stringify(thread)}\n\n`);
         },
         (err) => {

@@ -14,16 +14,26 @@ import './StorePage.css';
 const PENDING_BOOKING_KEY = 'tlaundry_pending_store_booking';
 const CONTACT_SESSION_KEY = 'tlaundry_contact_session_id';
 
+const generateStrongContactSid = () => {
+  if (typeof window !== 'undefined' && window.crypto?.getRandomValues) {
+    const arr = new Uint8Array(16);
+    window.crypto.getRandomValues(arr);
+    const hex = Array.from(arr, (b) => b.toString(16).padStart(2, '0')).join('');
+    return `cs_${hex}`;
+  }
+  return `cs_${Date.now()}_${Math.random().toString(36).slice(2, 12)}`;
+};
+
 const getOrCreateContactSessionId = () => {
   try {
     let sid = localStorage.getItem(CONTACT_SESSION_KEY);
-    if (!sid || sid.length < 8) {
-      sid = `cs_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+    if (!sid || sid.length < 16) {
+      sid = generateStrongContactSid();
       localStorage.setItem(CONTACT_SESSION_KEY, sid);
     }
     return sid;
   } catch {
-    return `cs_${Date.now()}`;
+    return generateStrongContactSid();
   }
 };
 const FIXED_TIME_SLOT = '09:00 nhận - 17:00 trả';
@@ -714,6 +724,7 @@ const StorePage = () => {
       setResult({
         type: 'ok',
         code: res?.orderCode,
+        confirmToken: res?.paymentConfirmToken || '',
         amount: typeof res?.data?.totalAmount === 'number' ? res.data.totalAmount : totalShippingFee,
         storeName: store.name,
         email: booking.email.trim(),
@@ -841,6 +852,7 @@ const StorePage = () => {
             {result?.type === 'ok' && tab === 'booking' ? (
               <PaymentQRPanel
                 orderCode={result.code}
+                confirmToken={result.confirmToken}
                 amount={result.amount}
                 storeName={result.storeName}
                 email={result.email}

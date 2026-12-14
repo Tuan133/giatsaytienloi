@@ -98,7 +98,10 @@ const RegisterPage = () => {
       if (form.storeAddress.trim().length < 5) return 'Vui lòng nhập địa chỉ cửa hàng (ít nhất 5 ký tự)!';
     }
     if (!form.password)      return 'Vui lòng nhập mật khẩu!';
-    if (form.password.length < 6)             return 'Mật khẩu phải có ít nhất 6 ký tự!';
+    if (form.password.length < 8)             return 'Mật khẩu phải có ít nhất 8 ký tự!';
+    if (['123456', '1234567', '12345678', '123456789', '1234567890', '11111111', '00000000', 'password', 'password123', 'admin123', 'admin123456', 'qwerty123', 'abc12345'].includes(form.password.trim().toLowerCase())) {
+      return 'Mật khẩu quá phổ biến hoặc dễ đoán, vui lòng chọn mật khẩu mạnh hơn!';
+    }
     if (form.password !== form.confirmPassword) return 'Mật khẩu xác nhận không khớp!';
     if (!agreed) return 'Vui lòng đồng ý với Điều khoản & Điều kiện!';
     return null;
@@ -122,7 +125,11 @@ const RegisterPage = () => {
         password:     form.password,
       });
       if (res?.pendingApproval) {
-        setSuccess('Đăng ký cửa hàng thành công! Tài khoản của bạn đang chờ Admin phê duyệt để hoạt động.');
+        setSuccess(
+          form.accountType === 'SHIPPER'
+            ? 'Đăng ký tài khoản Shipper thành công! Tài khoản của bạn đang chờ Admin phê duyệt để nhận đơn.'
+            : 'Đăng ký cửa hàng thành công! Tài khoản của bạn đang chờ Admin phê duyệt để hoạt động.'
+        );
         setTimeout(() => navigate('/login', { state: location.state, replace: true }), 2200);
       } else if (form.accountType === 'SHIPPER') {
         setSuccess('Đăng ký tài khoản Shipper thành công! Đang chuyển tới cổng giao nhận...');

@@ -10,10 +10,13 @@ export const ROLE_COLLECTION_MAP = {
 
 export const getRoleCollectionName = (role) => ROLE_COLLECTION_MAP[role] || 'customers';
 
-const isValidMediaSource = (val) => {
+export const isValidMediaSource = (val) => {
   if (typeof val !== 'string' || !val.trim()) return false;
   const s = val.trim();
-  return /^data:image\/(png|jpe?g|webp|gif);base64,/i.test(s) || /^https?:\/\//i.test(s);
+  if (/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(s)) return true;
+  if (/^https:\/\//i.test(s)) return true;
+  if (process.env.NODE_ENV !== 'production' && /^http:\/\//i.test(s)) return true;
+  return false;
 };
 
 /**

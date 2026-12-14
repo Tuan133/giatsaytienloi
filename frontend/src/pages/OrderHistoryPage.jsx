@@ -92,8 +92,8 @@ const OrderHistoryPage = () => {
   const handlePasswordSave = async (e) => {
     e.preventDefault();
     setPwdMsg({ type: '', text: '' });
-    if (pwdForm.newPassword.length < 6) {
-      setPwdMsg({ type: 'error', text: 'Mật khẩu mới phải có ít nhất 6 ký tự.' });
+    if (pwdForm.newPassword.length < 8) {
+      setPwdMsg({ type: 'error', text: 'Mật khẩu mới phải có ít nhất 8 ký tự.' });
       return;
     }
     if (pwdForm.newPassword !== pwdForm.confirmPassword) {

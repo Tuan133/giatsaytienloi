@@ -78,6 +78,9 @@ const isEmailConfigured = () => {
   return true;
 };
 
+const sanitizeSubject = (val = '') =>
+  String(val).replace(/[\r\n]+/g, ' ').trim().slice(0, 200);
+
 const escapeHtml = (unsafe) => {
   if (unsafe === undefined || unsafe === null) return '';
   return String(unsafe)
@@ -409,7 +412,7 @@ export const sendForgotPasswordEmail = async ({ to, name, newPassword }) => {
     return {
       success: false,
       notConfigured: true,
-      error: 'Chưa cấu hình Gmail App Password (EMAIL_PASS) cho thinhvatuan05@gmail.com trong clear/backend/.env',
+      error: 'Dịch vụ gửi email hiện tạm thời chưa được cấu hình.',
     };
   }
   if (!to) {
@@ -489,7 +492,7 @@ export const sendAdminContactNotification = async ({ name, email, phone, subject
   try {
     const transporter = createTransporter();
     const shopName = process.env.EMAIL_FROM_NAME || 'giatsaytienloi';
-    const mailSubject = `[${shopName} - Liên hệ mới] ${subject || 'Tin nhắn từ khách hàng'}`;
+    const mailSubject = sanitizeSubject(`[${shopName} - Liên hệ mới] ${subject || 'Tin nhắn từ khách hàng'}`);
     const html = `
       <div style="font-family:'Segoe UI',Arial,sans-serif;max-width:580px;margin:0 auto;background:#f4fbfb;padding:20px;border-radius:14px;">
         <div style="background:#069494;color:#ffffff;padding:18px 22px;border-radius:12px 12px 0 0;">
@@ -531,7 +534,7 @@ export const sendStoreReplyEmail = async ({ to, customerName, storeName, replyTe
     const transporter = createTransporter();
     const brandName = process.env.EMAIL_FROM_NAME || 'giatsaytienloi';
     const displayStore = storeName || brandName;
-    const mailSubject = `[${displayStore}] Phản hồi tin nhắn liên hệ của bạn`;
+    const mailSubject = sanitizeSubject(`[${displayStore}] Phản hồi tin nhắn liên hệ của bạn`);
     const html = `
       <div style="font-family:'Segoe UI',Arial,sans-serif;max-width:580px;margin:0 auto;background:#f4fbfb;padding:20px;border-radius:14px;">
         <div style="background:#069494;color:#ffffff;padding:18px 22px;border-radius:12px 12px 0 0;">

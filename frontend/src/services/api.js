@@ -125,7 +125,13 @@ export const logoutAPI = async () => {
 
 export const getMeAPI = () => request('/auth/me', 'GET');
 export const updateProfileAPI = (data) => request('/auth/me', 'PUT', data);
-export const changePasswordAPI = (data) => request('/auth/change-password', 'PUT', data);
+export const changePasswordAPI = async (data) => {
+  const res = await request('/auth/change-password', 'PUT', data);
+  if (res?.success && res?.accessToken) {
+    setTokens(res.accessToken, res.refreshToken);
+  }
+  return res;
+};
 export const forgotPasswordAPI = (email) => request('/auth/forgot-password', 'POST', { email });
 
 // ─── Customer APIs ────────────────────────────────────────────────────────────
@@ -137,8 +143,8 @@ export const getMyOrdersAPI = (params = {}) => {
 export const trackOrderAPI = (orderCode) => request(`/bookings/${orderCode}/track`, 'GET');
 export const getBookingPaymentStatusAPI = (orderCode) =>
   request(`/bookings/${encodeURIComponent(orderCode)}/payment-status`, 'GET');
-export const customerConfirmTransferAPI = (orderCode) =>
-  request(`/bookings/${encodeURIComponent(orderCode)}/customer-confirm-transfer`, 'POST');
+export const customerConfirmTransferAPI = (orderCode, confirmToken = '') =>
+  request(`/bookings/${encodeURIComponent(orderCode)}/customer-confirm-transfer`, 'POST', { confirmToken });
 
 // ─── Admin APIs ───────────────────────────────────────────────────────────────
 export const getAdminDashboardAPI = () => request('/admin/dashboard', 'GET');
@@ -212,10 +218,12 @@ export const getServicesAPI = () => request('/services', 'GET');
 export const getPricingAPI = () => request('/pricing', 'GET');
 
 // ─── Realtime Support Chat APIs ───────────────────────────────────────────────
-export const getChatStreamUrl = ({ sessionId = '', token = '' } = {}) => {
+export const getChatStreamTicketAPI = () => request('/chat/stream-ticket', 'POST');
+
+export const getChatStreamUrl = ({ sessionId = '', ticket = '' } = {}) => {
   const params = new URLSearchParams();
   if (sessionId) params.set('sessionId', sessionId);
-  if (token) params.set('token', token);
+  if (ticket) params.set('ticket', ticket);
   const qs = params.toString();
   return `${API_BASE_URL}/chat/stream${qs ? '?' + qs : ''}`;
 };

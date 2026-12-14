@@ -38,12 +38,13 @@ export const protect = async (req, res, next) => {
         return res.status(403).json({ success: false, message: 'Tài khoản đã bị khoá! Vui lòng liên hệ Admin.' });
       }
 
-      if (req.user.role === 'STORE' && req.user.approvalStatus !== 'APPROVED') {
+      if ((req.user.role === 'STORE' || req.user.role === 'SHIPPER') && req.user.approvalStatus !== 'APPROVED') {
+        const roleLabel = req.user.role === 'SHIPPER' ? 'Shipper' : 'cửa hàng';
         return res.status(403).json({
           success: false,
           message: req.user.approvalStatus === 'REJECTED'
-            ? 'Tài khoản cửa hàng đã bị từ chối phê duyệt.'
-            : 'Tài khoản cửa hàng đang chờ Admin phê duyệt để hoạt động.'
+            ? `Tài khoản ${roleLabel} đã bị từ chối phê duyệt.`
+            : `Tài khoản ${roleLabel} đang chờ Admin phê duyệt để hoạt động.`
         });
       }
 

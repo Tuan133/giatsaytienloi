@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { compressImageFile } from '../utils/imageCompress';
 import {
-  getAccessToken,
   getAdminDashboardAPI,
   getAllBookingsAdminAPI,
   updateBookingStatusAPI,
@@ -17,6 +16,7 @@ import {
   approveStoreUserAPI,
   rejectStoreUserAPI,
   updateProfileAPI,
+  getChatStreamTicketAPI,
   getChatStreamUrl,
   getAdminChatThreadsAPI,
   replyAdminChatThreadAPI,
@@ -304,7 +304,6 @@ export default function AdminPage() {
   // Realtime SSE stream cho tin nhắn khách hàng
   useEffect(() => {
     let closed = false;
-    const token = getAccessToken();
     getAdminChatThreadsAPI()
       .then((res) => {
         if (!closed && Array.isArray(res?.data)) {
@@ -315,30 +314,40 @@ export default function AdminPage() {
       .catch(() => {});
 
     let es = null;
-    if (token && typeof EventSource !== 'undefined') {
-      es = new EventSource(getChatStreamUrl({ token }));
-      es.addEventListener('open', () => {
-        if (!closed) setChatConnected(true);
-      });
-      es.addEventListener('threads', (evt) => {
-        if (closed) return;
-        setChatConnected(true);
-        try {
-          const list = JSON.parse(evt.data);
-          if (Array.isArray(list)) {
-            setChatThreads(list);
-            setActiveThreadId((prev) =>
-              prev && list.some((t) => t._id === prev) ? prev : list[0]?._id || ''
-            );
+    const openAdminStream = async () => {
+      if (typeof EventSource === 'undefined' || closed) return;
+      try {
+        const tRes = await getChatStreamTicketAPI();
+        const ticket = tRes?.ticket;
+        if (!ticket || closed) return;
+        es = new EventSource(getChatStreamUrl({ ticket }));
+        es.addEventListener('open', () => {
+          if (!closed) setChatConnected(true);
+        });
+        es.addEventListener('threads', (evt) => {
+          if (closed) return;
+          setChatConnected(true);
+          try {
+            const list = JSON.parse(evt.data);
+            if (Array.isArray(list)) {
+              setChatThreads(list);
+              setActiveThreadId((prev) =>
+                prev && list.some((t) => t._id === prev) ? prev : list[0]?._id || ''
+              );
+            }
+          } catch {
+            /* ignore */
           }
-        } catch {
-          /* ignore */
-        }
-      });
-      es.onerror = () => {
+        });
+        es.onerror = () => {
+          if (!closed) setChatConnected(false);
+        };
+      } catch {
         if (!closed) setChatConnected(false);
-      };
-    }
+      }
+    };
+
+    openAdminStream();
 
     return () => {
       closed = true;
@@ -1313,9 +1322,9 @@ export default function AdminPage() {
                           )}
                         </td>
                         <td>
-                          {u.role === 'STORE' && u.approvalStatus === 'PENDING' ? (
+                          {(u.role === 'STORE' || u.role === 'SHIPPER') && u.approvalStatus === 'PENDING' ? (
                             <span className="status-badge" style={{ background: '#fef3c7', color: '#92400e' }}>⏳ Chờ duyệt</span>
-                          ) : u.role === 'STORE' && u.approvalStatus === 'REJECTED' ? (
+                          ) : (u.role === 'STORE' || u.role === 'SHIPPER') && u.approvalStatus === 'REJECTED' ? (
                             <span className="status-badge danger">✕ Đã từ chối</span>
                           ) : u.isActive ? (
                             <span className="status-badge success"><IconCheck /> Hoạt động</span>
@@ -1325,7 +1334,7 @@ export default function AdminPage() {
                         </td>
                         <td>
                           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                            {u.role === 'STORE' && u.approvalStatus === 'PENDING' && (
+                            {(u.role === 'STORE' || u.role === 'SHIPPER') && u.approvalStatus === 'PENDING' && (
                               <>
                                 <button
                                   className="btn-sm btn-success"

@@ -13,10 +13,29 @@ const emailField = z
   .toLowerCase()
   .email('Định dạng email không hợp lệ!');
 
+const WEAK_PASSWORDS = new Set([
+  '123456',
+  '1234567',
+  '12345678',
+  '123456789',
+  '1234567890',
+  '11111111',
+  '00000000',
+  'password',
+  'password123',
+  'admin123',
+  'admin123456',
+  'qwerty123',
+  'abc12345',
+]);
+
 const passwordField = z
   .string({ required_error: 'Mật khẩu là bắt buộc!' })
-  .min(6, 'Mật khẩu phải có ít nhất 6 ký tự!')
-  .max(100, 'Mật khẩu quá dài!');
+  .min(8, 'Mật khẩu phải có ít nhất 8 ký tự!')
+  .max(100, 'Mật khẩu quá dài!')
+  .refine((val) => !WEAK_PASSWORDS.has(String(val).trim().toLowerCase()), {
+    message: 'Mật khẩu quá phổ biến hoặc dễ đoán, vui lòng chọn mật khẩu mạnh hơn!',
+  });
 
 // ─── Auth Schemas ──────────────────────────────────────────────────────────────
 

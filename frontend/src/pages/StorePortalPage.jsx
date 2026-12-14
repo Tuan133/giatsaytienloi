@@ -387,8 +387,8 @@ const StorePortalPage = () => {
       showNotice('err', 'Vui lòng nhập mật khẩu hiện tại và mật khẩu mới!');
       return;
     }
-    if (pwdForm.newPassword.length < 6) {
-      showNotice('err', 'Mật khẩu mới phải có ít nhất 6 ký tự!');
+    if (pwdForm.newPassword.length < 8) {
+      showNotice('err', 'Mật khẩu mới phải có ít nhất 8 ký tự!');
       return;
     }
     if (pwdForm.newPassword !== pwdForm.confirmPassword) {

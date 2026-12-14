@@ -391,6 +391,7 @@ const BookingPage = () => {
         setOrderCode(res.orderCode);
       }
       setCreatedPaymentMeta({
+        confirmToken: res?.paymentConfirmToken || '',
         amount: typeof res?.data?.totalAmount === 'number' ? res.data.totalAmount : totalFee,
         storeName: chosenStore?.name || branchFromState || '',
       });
@@ -416,6 +417,7 @@ const BookingPage = () => {
           <div className="booking-card">
             <PaymentQRPanel
               orderCode={orderCode}
+              confirmToken={createdPaymentMeta.confirmToken}
               amount={createdPaymentMeta.amount}
               storeName={createdPaymentMeta.storeName}
               email={form.email}
