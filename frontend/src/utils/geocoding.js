@@ -7,8 +7,6 @@ const inflightReverse = new Map();
 const searchCache = new Map();
 const inflightSearch = new Map();
 
-let cachedStatus = null;
-
 const fetchJsonWithTimeout = async (url, timeoutMs = 4500) => {
   const controller = new AbortController();
   const id = setTimeout(() => controller.abort(), timeoutMs);
@@ -37,20 +35,6 @@ const cleanAddressParts = (parts) => {
     out.push(p);
   }
   return out;
-};
-
-export const getLocationProviderStatusVN = async () => {
-  if (cachedStatus) return cachedStatus;
-  try {
-    const { ok, data } = await fetchJsonWithTimeout(`${API_BASE_URL}/location/status`, 2500);
-    if (ok && data?.success) {
-      cachedStatus = data;
-      return data;
-    }
-  } catch {
-    // ignore
-  }
-  return { provider: 'hybrid-vn', googleEnabled: false, goongEnabled: false };
 };
 
 // Direct browser fallback nếu backend đang sleep/cold-start

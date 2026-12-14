@@ -2,7 +2,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { getDB } from '../config/db.js';
 import { getModelByRole } from '../models/User.js';
 
-export const STORE_PROFILE_KEYS = [
+const STORE_PROFILE_KEYS = [
   'storeId',
   'storeName',
   'storeNameEn',

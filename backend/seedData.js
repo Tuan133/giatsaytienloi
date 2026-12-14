@@ -1,13 +1,6 @@
-import dotenv from 'dotenv';
-import connectDB from './config/db.js';
-import Contact from './models/Contact.js';
-import Booking from './models/Booking.js';
 import Service from './models/Service.js';
-import Pricing from './models/Pricing.js';
 import User from './models/User.js';
 import { migrateAndSeparateRoleCollectionsOnFirebase } from './services/storeSync.js';
-
-dotenv.config();
 
 const DETAILED_STORES_SEED = [
   {
@@ -335,10 +328,10 @@ export const seedDemoUsers = async () => {
 
 
 
-export const seedServicesAndPricing = async () => {
+export const seedServices = async () => {
   const serviceCount = await Service.countDocuments();
   if (serviceCount === 0) {
-    console.log('🌱 Seeding initial Services into MongoDB...');
+    console.log('🌱 Seeding initial Services into Firestore...');
     await Service.insertMany([
       {
         serviceId: 'domestic',
@@ -391,158 +384,4 @@ export const seedServicesAndPricing = async () => {
     ]);
     console.log('✅ Services seeded successfully!');
   }
-
-  const pricingCount = await Pricing.countDocuments();
-  if (pricingCount === 0) {
-    console.log('🌱 Seeding initial Pricing into MongoDB...');
-    await Pricing.create({
-      plans: [
-        {
-          planId: 'plan-domestic',
-          nameVi: 'Giặt Ủi Gia Đình',
-          nameEn: 'Domestic Laundry',
-          noteVi: 'Giá tính theo trọng lượng — gọi cho chúng tôi để có báo giá chính xác theo số lượng đồ của bạn.',
-          noteEn: 'Prices based on weight — call us for an exact quote based on your load size.',
-          featured: false,
-          featuresVi: [
-            'Dịch vụ giặt, sấy & gấp gọn',
-            'Giao & nhận hàng miễn phí',
-            'Nước giặt thân thiện môi trường',
-            'Trả hàng trong 24 giờ',
-            'Phân loại & xếp gọn gàng',
-            'Có dịch vụ đặt lịch định kỳ'
-          ],
-          featuresEn: [
-            'Wash, dry & fold service',
-            'Free pick-up & delivery',
-            'Eco-friendly detergents',
-            '24-hour turnaround',
-            'Sorted & returned neatly',
-            'Regular scheduling available'
-          ],
-          iconType: 'domestic',
-          order: 1
-        },
-        {
-          planId: 'plan-ironing-dryclean',
-          nameVi: 'Là/Ủi & Giặt Khô Hấp',
-          nameEn: 'Ironing & Dry Cleaning',
-          noteVi: 'Tính giá theo từng món. Có ưu đãi giảm giá khi giặt từ 10 món trở lên. Liên hệ để nhận báo giá.',
-          noteEn: 'Per-item pricing available. Bundle discounts for 10+ items. Contact us for a custom quote.',
-          featured: true,
-          featuresVi: [
-            'Là/ủi hơi nước chuyên nghiệp',
-            'Áo sơ mi chỉ từ $4/cái',
-            'Bộ vest/suit từ $25/bộ',
-            'Giao & nhận hàng miễn phí',
-            'Có dịch vụ lấy nhanh trong ngày',
-            'Bảo hành chất lượng từ giatsaytienloi'
-          ],
-          featuresEn: [
-            'Professional steam ironing',
-            'Business shirts from $4 each',
-            'Suits from $25 per set',
-            'Free pick-up & delivery',
-            'Same-day service available',
-            'giatsaytienloi Work Guarantee'
-          ],
-          iconType: 'drycleaning',
-          order: 2
-        },
-        {
-          planId: 'plan-commercial',
-          nameVi: 'Dịch Vụ Thương Mại',
-          nameEn: 'Commercial Services',
-          noteVi: 'Mức giá thiết kế riêng cho doanh nghiệp. Giảm giá theo số lượng cho hợp đồng dài hạn.',
-          noteEn: 'Tailored pricing for businesses. Volume discounts for regular bookings.',
-          featured: false,
-          featuresVi: [
-            'Báo giá riêng theo khối lượng',
-            'Lịch giao nhận định kỳ linh hoạt',
-            'Khả năng xử lý số lượng cực lớn',
-            'Quản lý tài khoản hỗ trợ riêng',
-            'Ưu tiên xử lý nhanh nhất',
-            'Có xuất hóa đơn doanh nghiệp'
-          ],
-          featuresEn: [
-            'Custom commercial pricing',
-            'Regular scheduling',
-            'High-volume capacity',
-            'Dedicated account manager',
-            'Priority turnaround',
-            'Invoicing available'
-          ],
-          iconType: 'commercial',
-          order: 3
-        }
-      ],
-      additionalItems: [
-        { itemId: 'item-1', nameVi: 'Chăn Doona (Đơn)', nameEn: 'Doona (Single)', priceVi: 'Từ $25', priceEn: 'From $25', order: 1 },
-        { itemId: 'item-2', nameVi: 'Chăn Doona (Đôi/Queen)', nameEn: 'Doona (Double/Queen)', priceVi: 'Từ $35', priceEn: 'From $35', order: 2 },
-        { itemId: 'item-3', nameVi: 'Chăn Doona (King)', nameEn: 'Doona (King)', priceVi: 'Từ $45', priceEn: 'From $45', order: 3 },
-        { itemId: 'item-4', nameVi: 'Gối (mỗi chiếc)', nameEn: 'Pillows (each)', priceVi: 'Từ $12', priceEn: 'From $12', order: 4 },
-        { itemId: 'item-5', nameVi: 'Mền / Chăn bông', nameEn: 'Blanket', priceVi: 'Từ $20', priceEn: 'From $20', order: 5 },
-        { itemId: 'item-6', nameVi: 'Túi ngủ', nameEn: 'Sleeping Bag', priceVi: 'Từ $30', priceEn: 'From $30', order: 6 },
-        { itemId: 'item-7', nameVi: 'Thảm nhỏ', nameEn: 'Rug (Small)', priceVi: 'Từ $35', priceEn: 'From $35', order: 7 },
-        { itemId: 'item-8', nameVi: 'Thảm lớn', nameEn: 'Rug (Large)', priceVi: 'Từ $55', priceEn: 'From $55', order: 8 },
-        { itemId: 'item-9', nameVi: 'Rèm cửa (mỗi tấm)', nameEn: 'Curtains (per panel)', priceVi: 'Từ $18', priceEn: 'From $18', order: 9 },
-        { itemId: 'item-10', nameVi: 'Đầm dạ hội', nameEn: 'Formal Dress', priceVi: 'Từ $35', priceEn: 'From $35', order: 10 },
-        { itemId: 'item-11', nameVi: 'Bộ Vest (2 món)', nameEn: 'Suit (2-piece)', priceVi: 'Từ $25', priceEn: 'From $25', order: 11 },
-        { itemId: 'item-12', nameVi: 'Váy cưới', nameEn: 'Wedding Dress', priceVi: 'Báo giá riêng', priceEn: 'POA', order: 12 }
-      ]
-    });
-    console.log('✅ Pricing seeded successfully!');
-  }
 };
-
-const runSeed = async () => {
-  try {
-    await connectDB();
-
-    console.log('🧹 Clearing existing test data...');
-    await Contact.deleteMany();
-    await Booking.deleteMany();
-
-    console.log('🌱 Inserting sample test data into MongoDB Atlas...');
-
-    const sampleBooking = await Booking.create({
-      orderCode: 'TL-BOK889922',
-      customerName: 'Nguyễn Văn Thịnh',
-      firstName: 'Nguyễn Văn',
-      lastName: 'Thịnh',
-      phone: '0988776655',
-      email: 'thinh@example.com',
-      address: '123 Đường Nguyễn Trãi, Quận 1',
-      suburb: 'Quận 1',
-      state: 'VIC',
-      pickupDate: '2026-08-04',
-      pickupTime: 'Sáng (8am-12pm)',
-      serviceType: 'Giặt Ủi Gia Đình',
-      totalAmount: 180000,
-      status: 'PENDING',
-      notes: 'Lấy đồ buổi sáng giùm tôi'
-    });
-
-    const sampleContact = await Contact.create({
-      name: 'Trần Thị Tuấn',
-      email: 'tuan@example.com',
-      phone: '0912345678',
-      subject: 'Hỏi về dịch vụ giặt rèm cửa',
-      message: 'Shop có nhận giặt rèm cửa tận nhà không ạ? Giá tính theo kg hay m2?'
-    });
-
-    await seedServicesAndPricing();
-
-    console.log('✅ Sample Booking created:', sampleBooking.orderCode);
-    console.log('✅ Sample Contact created:', sampleContact._id);
-    console.log('🎉 Data successfully inserted into database: tlaundry!');
-    process.exit(0);
-  } catch (error) {
-    console.error('❌ Error seeding test data:', error.message);
-    process.exit(1);
-  }
-};
-
-if (process.argv[1]?.includes('seedData.js')) {
-  runSeed();
-}

@@ -141,8 +141,6 @@ export const getMyOrdersAPI = (params = {}) => {
 };
 
 export const trackOrderAPI = (orderCode) => request(`/bookings/${orderCode}/track`, 'GET');
-export const getBookingPaymentStatusAPI = (orderCode) =>
-  request(`/bookings/${encodeURIComponent(orderCode)}/payment-status`, 'GET');
 export const customerConfirmTransferAPI = (orderCode, confirmToken = '') =>
   request(`/bookings/${encodeURIComponent(orderCode)}/customer-confirm-transfer`, 'POST', { confirmToken });
 
@@ -186,7 +184,6 @@ export const getAllUsersAdminAPI = (params = {}) => {
   return request(`/admin/users${query ? '?' + query : ''}`, 'GET');
 };
 
-export const createAdminUserAPI = (userData) => request('/admin/users', 'POST', userData);
 export const toggleUserActiveAPI = (id) => request(`/admin/users/${id}/toggle-active`, 'PUT');
 export const approveStoreUserAPI = (id) => request(`/admin/users/${id}/approve`, 'PATCH');
 export const rejectStoreUserAPI = (id) => request(`/admin/users/${id}/reject`, 'PATCH');
@@ -215,7 +212,6 @@ export const getReviewEligibilityAPI = (storeId) =>
   request(`/stores/${encodeURIComponent(storeId)}/review-eligibility`, 'GET');
 export const submitStoreReviewAPI = (payload) => request('/reviews', 'POST', payload);
 export const getServicesAPI = () => request('/services', 'GET');
-export const getPricingAPI = () => request('/pricing', 'GET');
 
 // ─── Realtime Support Chat APIs ───────────────────────────────────────────────
 export const getChatStreamTicketAPI = () => request('/chat/stream-ticket', 'POST');

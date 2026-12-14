@@ -5,7 +5,6 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
-import mongoSanitize from 'express-mongo-sanitize';
 import jwt from 'jsonwebtoken';
 
 import connectDB, { getDB } from './config/db.js';
@@ -14,7 +13,6 @@ import Booking from './models/Booking.js';
 import User from './models/User.js';
 import Store from './models/Store.js';
 import Service from './models/Service.js';
-import Pricing from './models/Pricing.js';
 import Review from './models/Review.js';
 import {
   protect,
@@ -33,7 +31,7 @@ import {
   adminCreateUserSchema,
 } from './middleware/validate.js';
 import errorHandler from './middleware/errorHandler.js';
-import { seedServicesAndPricing, seedDemoUsers } from './seedData.js';
+import { seedServices, seedDemoUsers } from './seedData.js';
 import {
   saveRoleMediaOnFirebase,
   deleteRoleMediaOnFirebase,
@@ -112,8 +110,21 @@ const PORT = process.env.PORT || 5001;
 // 2. Bảo mật HTTP Headers (Helmet)
 app.use(helmet());
 
-// 3. Chống tấn công NoSQL Injection
-app.use(mongoSanitize());
+// 3. Làm sạch key nguy hiểm ($, __proto__, constructor, prototype) trong dữ liệu đầu vào
+const stripUnsafeKeys = (val) => {
+  if (!val || typeof val !== 'object') return val;
+  if (Array.isArray(val)) return val.map(stripUnsafeKeys);
+  const out = {};
+  for (const [k, v] of Object.entries(val)) {
+    if (k.startsWith('$') || k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
+    out[k] = stripUnsafeKeys(v);
+  }
+  return out;
+};
+app.use((req, _res, next) => {
+  if (req.body && typeof req.body === 'object') req.body = stripUnsafeKeys(req.body);
+  next();
+});
 
 // 4. Cấu hình CORS an toàn (Hỗ trợ nhiều tên miền Vercel & Localhost)
 const clientUrls = process.env.CLIENT_URL
@@ -221,7 +232,6 @@ app.get('/api/health', (req, res) => {
 const publicApiCache = {
   stores: { data: null, expiresAt: 0 },
   services: { data: null, expiresAt: 0 },
-  pricing: { data: null, expiresAt: 0 },
 };
 
 const invalidatePublicStoresCache = () => {
@@ -2683,25 +2693,6 @@ app.get('/api/services', async (req, res) => {
   }
 });
 
-app.get('/api/pricing', async (req, res) => {
-  try {
-    res.set('Cache-Control', 'public, max-age=120, stale-while-revalidate=300');
-    const now = Date.now();
-    if (publicApiCache.pricing.data && publicApiCache.pricing.expiresAt > now) {
-      return res.json({ success: true, data: publicApiCache.pricing.data });
-    }
-    const pricing = await Pricing.findOne().sort({ updatedAt: -1 });
-    if (!pricing) {
-      return res.status(404).json({ success: false, message: 'Chưa có dữ liệu bảng giá' });
-    }
-    publicApiCache.pricing = { data: pricing, expiresAt: now + 300000 };
-    res.json({ success: true, data: pricing });
-  } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
-  }
-});
-
-
 /**
  * GET /api/media/my
  * Lấy danh sách hình ảnh được lưu đúng trong phân vùng Firebase của vai trò đang đăng nhập
@@ -3127,14 +3118,14 @@ app.use(errorHandler);
 
 const startServer = async () => {
   await connectDB();
-  await seedServicesAndPricing();
+  await seedServices();
   await seedDemoUsers();
 
   app.listen(PORT, () => {
     console.log(`🚀 giatsaytienloi Backend API running at http://localhost:${PORT}`);
     console.log(`🔐 Auth endpoints: /api/auth/register | /api/auth/login | /api/auth/refresh-token`);
     console.log(`🛡️  Firebase Collections: customers | shippers | stores | admins | bookings | contacts`);
-    console.log(`🔒 Security: Helmet + CORS + Rate Limit + Mongo Sanitize + Zod Validation`);
+    console.log(`🔒 Security: Helmet + CORS + Rate Limit + Input Sanitize + Zod Validation`);
   });
 };
 

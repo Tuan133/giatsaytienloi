@@ -64,7 +64,7 @@ const matchesCondition = (actual, cond) => {
   return actual === cond;
 };
 
-export const matchesFilter = (doc, filter = {}) => {
+const matchesFilter = (doc, filter = {}) => {
   for (const [key, cond] of Object.entries(filter)) {
     if (key === '$or' && Array.isArray(cond)) {
       if (!cond.some((sub) => matchesFilter(doc, sub))) return false;

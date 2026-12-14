@@ -12,7 +12,6 @@ import { randomBytes } from 'crypto';
 
 const jwtSecret        = randomBytes(64).toString('hex');
 const jwtRefreshSecret = randomBytes(64).toString('hex');
-const mongoPassword    = randomBytes(16).toString('base64url'); // URL-safe
 
 console.log('\n' + '═'.repeat(70));
 console.log('  🔐 giatsaytienloi — Generated Secrets');
@@ -20,8 +19,6 @@ console.log('  Generated at:', new Date().toISOString());
 console.log('═'.repeat(70));
 console.log(`\nJWT_SECRET=${jwtSecret}`);
 console.log(`\nJWT_REFRESH_SECRET=${jwtRefreshSecret}`);
-console.log(`\n# MongoDB password suggestion (đặt vào Atlas DB User):`);
-console.log(`# MONGO_PASSWORD=${mongoPassword}`);
 console.log('\n' + '─'.repeat(70));
 console.log('⚠️  Hướng dẫn:');
 console.log('  1. Copy JWT_SECRET và JWT_REFRESH_SECRET vào backend/.env');

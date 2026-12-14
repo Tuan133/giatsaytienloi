@@ -1,6 +1,6 @@
 import { getDB } from '../config/db.js';
 
-export const ROLE_COLLECTION_MAP = {
+const ROLE_COLLECTION_MAP = {
   CUSTOMER: 'customers',
   ADMIN: 'admins',
   STAFF: 'admins',
@@ -8,7 +8,7 @@ export const ROLE_COLLECTION_MAP = {
   SHIPPER: 'shippers',
 };
 
-export const getRoleCollectionName = (role) => ROLE_COLLECTION_MAP[role] || 'customers';
+const getRoleCollectionName = (role) => ROLE_COLLECTION_MAP[role] || 'customers';
 
 export const isValidMediaSource = (val) => {
   if (typeof val !== 'string' || !val.trim()) return false;

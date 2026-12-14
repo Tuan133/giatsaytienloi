@@ -77,7 +77,7 @@ export const SERVICE_FILTERS = [
   },
 ];
 
-export const getServiceMetaById = (serviceId) =>
+const getServiceMetaById = (serviceId) =>
   SERVICE_FILTERS.find((item) => item.id === serviceId) || null;
 
 /**

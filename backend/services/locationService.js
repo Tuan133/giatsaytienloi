@@ -110,7 +110,7 @@ const fetchJson = async (url, { method = 'GET', headers = {}, body = null, timeo
   }
 };
 
-export const stripVN = (str = '') =>
+const stripVN = (str = '') =>
   String(str)
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
