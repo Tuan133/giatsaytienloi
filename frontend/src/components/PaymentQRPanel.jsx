@@ -12,6 +12,7 @@ const PaymentQRPanel = ({
   amount = 0,
   storeName = '',
   email = '',
+  emailSent = null,
   lang = 'vi',
   onBookAnother,
 }) => {
@@ -106,7 +107,7 @@ const PaymentQRPanel = ({
             {isVi ? 'Mã giao dịch:' : 'Transaction:'} <strong>{paidMeta.transactionId}</strong>
           </div>
         )}
-        {email && (
+        {email && emailSent === true && (
           <div
             style={{
               background: '#ffffff',
@@ -120,6 +121,25 @@ const PaymentQRPanel = ({
             }}
           >
             📧 {isVi ? `Email xác nhận đơn đã được gửi tới ${email}` : `Confirmation sent to ${email}`}
+          </div>
+        )}
+        {email && emailSent === false && (
+          <div
+            style={{
+              background: '#fffbeb',
+              border: '1px solid #fde68a',
+              borderRadius: 10,
+              padding: '10px 14px',
+              margin: '0 auto 16px',
+              maxWidth: 460,
+              fontSize: 12.5,
+              color: '#92400e',
+            }}
+          >
+            ℹ️{' '}
+            {isVi
+              ? `Đơn hàng ${orderCode} đã được lưu thành công trên hệ thống (máy chủ chưa gửi được email tới ${email}, bạn hãy lưu mã đơn để theo dõi trực tiếp).`
+              : `Order ${orderCode} saved. Email delivery to ${email} is temporarily unavailable; please track directly with your order code.`}
           </div>
         )}
         <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>

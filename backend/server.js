@@ -1211,15 +1211,27 @@ app.post('/api/bookings', validate(bookingSchema), async (req, res, next) => {
 
     console.log(`✅ New Booking Saved: OrderCode [${newBooking.orderCode}] UserID [${userId || 'guest'}]`);
 
-    // 📧 Tự động gửi Gmail báo giá tới email khách hàng, BCC admin
-    sendBookingConfirmation(newBooking)
-      .catch(err => console.error('❌ [Email] Unexpected error in booking email:', err.message));
+    // 📧 Gửi Gmail xác nhận đơn (chờ tối đa 4.5s để trả về trạng thái gửi email chính xác, không làm treo đơn)
+    let emailResult = { success: false, reason: 'timeout' };
+    try {
+      emailResult = await Promise.race([
+        sendBookingConfirmation(newBooking),
+        new Promise((resolve) =>
+          setTimeout(() => resolve({ success: false, reason: 'timeout' }), 4500)
+        ),
+      ]);
+    } catch (err) {
+      console.error('❌ [Email] Unexpected error in booking email:', err.message);
+      emailResult = { success: false, reason: err.message };
+    }
 
     res.status(201).json({
       success: true,
       message: 'Đặt lịch thành công! Mã đơn hàng của bạn là: ' + newBooking.orderCode,
       orderCode: newBooking.orderCode,
       paymentConfirmToken,
+      emailSent: Boolean(emailResult?.success),
+      emailProvider: emailResult?.provider || null,
       data: stripBookingSecrets(newBooking)
     });
   } catch (error) {

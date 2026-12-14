@@ -780,6 +780,7 @@ const StorePage = () => {
         type: 'ok',
         code: res?.orderCode,
         confirmToken: res?.paymentConfirmToken || '',
+        emailSent: typeof res?.emailSent === 'boolean' ? res.emailSent : null,
         amount: typeof res?.data?.totalAmount === 'number' ? res.data.totalAmount : finalShippingFee + expressSurcharge,
         storeName: store.name,
         email: booking.email.trim(),
@@ -911,6 +912,7 @@ const StorePage = () => {
                 amount={result.amount}
                 storeName={result.storeName}
                 email={result.email}
+                emailSent={result.emailSent}
                 lang={lang}
                 onBookAnother={() => {
                   setResult(null);

@@ -459,6 +459,7 @@ const BookingPage = () => {
       }
       setCreatedPaymentMeta({
         confirmToken: res?.paymentConfirmToken || '',
+        emailSent: typeof res?.emailSent === 'boolean' ? res.emailSent : null,
         amount: typeof res?.data?.totalAmount === 'number' ? res.data.totalAmount : totalFee,
         storeName: chosenStore?.name || branchFromState || '',
       });
@@ -488,6 +489,7 @@ const BookingPage = () => {
               amount={createdPaymentMeta.amount}
               storeName={createdPaymentMeta.storeName}
               email={form.email}
+              emailSent={createdPaymentMeta.emailSent}
               lang={lang}
               onBookAnother={() => {
                 setDone(false);
