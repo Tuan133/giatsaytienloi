@@ -780,10 +780,8 @@ const StorePage = () => {
         type: 'ok',
         code: res?.orderCode,
         confirmToken: res?.paymentConfirmToken || '',
-        emailSent: typeof res?.emailSent === 'boolean' ? res.emailSent : null,
         amount: typeof res?.data?.totalAmount === 'number' ? res.data.totalAmount : finalShippingFee + expressSurcharge,
         storeName: store.name,
-        email: booking.email.trim(),
         text: isVi ? `Đặt lịch thành công tại ${store.name}! Tiệm sẽ gọi xác nhận trong ít phút.` : `Booked at ${store.nameEn}! The store will call you to confirm shortly.`,
       });
     } catch (err) {
@@ -911,8 +909,6 @@ const StorePage = () => {
                 confirmToken={result.confirmToken}
                 amount={result.amount}
                 storeName={result.storeName}
-                email={result.email}
-                emailSent={result.emailSent}
                 lang={lang}
                 onBookAnother={() => {
                   setResult(null);

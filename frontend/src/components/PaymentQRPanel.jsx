@@ -11,8 +11,6 @@ const PaymentQRPanel = ({
   confirmToken = '',
   amount = 0,
   storeName = '',
-  email = '',
-  emailSent = null,
   lang = 'vi',
   onBookAnother,
 }) => {
@@ -103,43 +101,8 @@ const PaymentQRPanel = ({
             : `Confirmed transfer of ${(paidMeta.amountPaid || numericAmount).toLocaleString('vi-VN')}₫. Shipper will process your pickup shortly!`}
         </p>
         {paidMeta.transactionId && (
-          <div style={{ fontSize: 12.5, color: '#065f46', marginBottom: 12 }}>
+          <div style={{ fontSize: 12.5, color: '#065f46', marginBottom: 16 }}>
             {isVi ? 'Mã giao dịch:' : 'Transaction:'} <strong>{paidMeta.transactionId}</strong>
-          </div>
-        )}
-        {email && emailSent === true && (
-          <div
-            style={{
-              background: '#ffffff',
-              border: '1px solid #a7f3d0',
-              borderRadius: 10,
-              padding: '10px 14px',
-              margin: '0 auto 16px',
-              maxWidth: 460,
-              fontSize: 13,
-              color: '#065f57',
-            }}
-          >
-            📧 {isVi ? `Email xác nhận đơn đã được gửi tới ${email}` : `Confirmation sent to ${email}`}
-          </div>
-        )}
-        {email && emailSent === false && (
-          <div
-            style={{
-              background: '#fffbeb',
-              border: '1px solid #fde68a',
-              borderRadius: 10,
-              padding: '10px 14px',
-              margin: '0 auto 16px',
-              maxWidth: 460,
-              fontSize: 12.5,
-              color: '#92400e',
-            }}
-          >
-            ℹ️{' '}
-            {isVi
-              ? `Đơn hàng ${orderCode} đã được lưu thành công trên hệ thống (máy chủ chưa gửi được email tới ${email}, bạn hãy lưu mã đơn để theo dõi trực tiếp).`
-              : `Order ${orderCode} saved. Email delivery to ${email} is temporarily unavailable; please track directly with your order code.`}
           </div>
         )}
         <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
