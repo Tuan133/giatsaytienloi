@@ -43,11 +43,12 @@ const Header = () => {
     <>
       <header className="header">
         <nav className="nav">
-          {/* Logo - Kept intact as requested */}
+          {/* Logo */}
           <Link to="/" className="logo">
+            <img src="/favicon.png?v=2" alt="Giatsaytienloi.com" className="logo-icon" />
             <div className="logo-text">
-              <span>giatsaytienloi</span>
-              <span>Laundry Services</span>
+              <span>Giatsaytienloi.com</span>
+              <span>Express Laundry Service</span>
             </div>
           </Link>
 
@@ -203,9 +204,13 @@ const Header = () => {
       {/* Mobile Menu */}
       <div className={`mobile-menu ${mobileOpen ? 'open' : ''}`}>
         <div className="mobile-menu-header">
-          <div className="logo-text">
-            <span style={{ color: 'var(--primary)', fontSize: '18px', fontWeight: 800 }}>giatsaytienloi</span>
-          </div>
+          <Link to="/" className="logo" onClick={() => setMobileOpen(false)}>
+            <img src="/favicon.png?v=2" alt="Giatsaytienloi.com" className="logo-icon" />
+            <div className="logo-text">
+              <span>Giatsaytienloi.com</span>
+              <span>Express Laundry Service</span>
+            </div>
+          </Link>
           <button className="mobile-close" onClick={() => setMobileOpen(false)}>✕</button>
         </div>
         <nav>

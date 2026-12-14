@@ -20,12 +20,25 @@ const Footer = () => {
         <div className="footer-grid">
           {/* Brand */}
           <div className="footer-brand">
-            <div className="logo">
-              <div className="logo-text">
-                <span style={{ color: '#ffffff' }}>giatsaytienloi</span>
-                <span>Laundry Services</span>
-              </div>
-            </div>
+            <Link
+              to="/"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                background: '#ffffff',
+                padding: '12px 16px',
+                borderRadius: 16,
+                boxShadow: '0 6px 18px rgba(0, 0, 0, 0.12)',
+                textDecoration: 'none',
+              }}
+            >
+              <img
+                src="/logo-full.png"
+                alt="Giatsaytienloi.com — Express Laundry Service"
+                style={{ width: 124, height: 'auto', display: 'block' }}
+              />
+            </Link>
             <p className="footer-find">{t.footer.findUs}</p>
             <div className="footer-socials">
               <a

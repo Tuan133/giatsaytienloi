@@ -214,22 +214,14 @@ const RegisterPage = () => {
           <div style={{ textAlign: 'center', marginBottom: 28 }}>
             {/* Logo */}
             <Link to="/" style={{
-              display: 'inline-flex', alignItems: 'center', gap: 10,
-              textDecoration: 'none', marginBottom: 20,
+              display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+              textDecoration: 'none', marginBottom: 14,
             }}>
-              <div style={{
-                width: 44, height: 44,
-                background: 'linear-gradient(135deg, #069494, #046e6e)',
-                borderRadius: 12,
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                boxShadow: '0 4px 14px rgba(6,148,148,0.35)',
-              }}>
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
-                  <polyline points="9 22 9 12 15 12 15 22"/>
-                </svg>
-              </div>
-              <span style={{ fontSize: 20, fontWeight: 800, color: '#073a3a', letterSpacing: '-0.5px' }}>giatsaytienloi</span>
+              <img
+                src="/logo-full.png"
+                alt="Giatsaytienloi.com — Express Laundry Service"
+                style={{ width: 120, height: 'auto', display: 'block' }}
+              />
             </Link>
 
             <h1 style={{ margin: '0 0 6px', fontSize: 24, fontWeight: 800, color: '#073a3a', letterSpacing: '-0.5px' }}>

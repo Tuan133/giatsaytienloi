@@ -285,8 +285,11 @@ select {
 }
 
 .logo-icon {
-  width: 70px;
-  height: auto;
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  display: block;
+  flex-shrink: 0;
 }
 
 .logo-text {
@@ -296,19 +299,18 @@ select {
 }
 
 .logo-text span:first-child {
-  font-size: 24px;
-  font-weight: 900;
+  font-size: 21px;
+  font-weight: 800;
   color: var(--cyan-dark);
   letter-spacing: -0.02em;
   white-space: nowrap;
 }
 
 .logo-text span:last-child {
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 11px;
+  font-weight: 600;
   color: var(--primary-dark);
-  text-transform: uppercase;
-  letter-spacing: 1.2px;
+  letter-spacing: 0.4px;
   white-space: nowrap;
 }
 
@@ -5092,6 +5094,17 @@ select {
 }
 
 @media (max-width: 1024px) {
+  .logo-icon {
+    width: 34px;
+    height: 34px;
+  }
+  .logo-text span:first-child {
+    font-size: 17px;
+  }
+  .logo-text span:last-child {
+    font-size: 10px;
+  }
+
   .nav-links,
   .nav-ctas {
     display: none;

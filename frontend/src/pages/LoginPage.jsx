@@ -116,13 +116,11 @@ const LoginPage = () => {
         {/* Header */}
         <div className="auth-card__header">
           <Link to="/" className="auth-logo">
-            <div className="auth-logo-icon">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-                <polyline points="9 22 9 12 15 12 15 22" />
-              </svg>
-            </div>
-            <span>giatsaytienloi</span>
+            <img
+              src="/logo-full.png"
+              alt="Giatsaytienloi.com — Express Laundry Service"
+              style={{ width: 120, height: 'auto', display: 'block' }}
+            />
           </Link>
           <h1 className="auth-card__title">{forgotMode ? 'Quên mật khẩu?' : 'Chào mừng trở lại!'}</h1>
           <p className="auth-card__subtitle">
