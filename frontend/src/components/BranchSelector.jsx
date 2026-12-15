@@ -197,9 +197,7 @@ const BranchSelector = () => {
                   </span>
                   {distLabel && (
                     <span className={`branch-dist-badge${isNearest ? ' is-nearest' : ''}`}>
-                      {isNearest
-                        ? `🏆 ${isVi ? 'Gần nhất' : 'Nearest'} • ${distLabel}`
-                        : `📍 ${distLabel}`}
+                      {distLabel}
                     </span>
                   )}
                 </div>

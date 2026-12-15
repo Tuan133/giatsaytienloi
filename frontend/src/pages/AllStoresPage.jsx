@@ -300,9 +300,7 @@ const AllStoresPage = () => {
                     </span>
                     {distLabel && (
                       <span className={`asp-dist-badge${isNearest ? ' is-nearest' : ''}`}>
-                        {isNearest
-                          ? `🏆 ${isVi ? 'Gần nhất' : 'Nearest'} • ${distLabel}`
-                          : `📍 ${isVi ? 'Cách' : ''} ${distLabel}`.trim()}
+                        {distLabel}
                       </span>
                     )}
                   </div>
