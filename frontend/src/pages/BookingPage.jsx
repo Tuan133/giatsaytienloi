@@ -8,6 +8,25 @@ import { enrichAndSortStoresByDistance, calculateDistanceKm, formatDistance, cal
 import { submitBookingAPI } from '../services/api';
 import { usePublicStores } from '../hooks/usePublicStores';
 import PaymentQRPanel from '../components/PaymentQRPanel';
+import {
+  IconPin,
+  IconCrosshair,
+  IconMap,
+  IconAlert,
+  IconSpinner,
+  IconBottle,
+  IconLeaf,
+  IconFlower,
+  IconShield,
+  IconBubbles,
+  IconGift,
+  IconSun,
+  IconBabyCare,
+  IconBan,
+  IconBolt,
+  IconTruck,
+  IconClock,
+} from '../components/AppIcons';
 
 const MapPickerModal = lazy(() => import('../components/MapPickerModal'));
 
@@ -182,7 +201,7 @@ const BookingPage = () => {
   const detergentOptions = [
     {
       id: 'eco',
-      icon: '🌿',
+      icon: <IconLeaf size={20} style={{ color: '#069494' }} />,
       nameVi: 'Nước Giặt Organic Sinh Học',
       nameEn: 'Eco-Friendly Bio Detergent',
       descVi: 'Chiết xuất thực vật tự nhiên, an toàn cho da nhạy cảm & em bé, bảo vệ môi trường.',
@@ -192,7 +211,7 @@ const BookingPage = () => {
     },
     {
       id: 'perfume',
-      icon: '🌸',
+      icon: <IconFlower size={20} style={{ color: '#069494' }} />,
       nameVi: 'Nước Giặt Hương Nước Hoa Cao Cấp',
       nameEn: 'Luxury Perfume Scent Detergent',
       descVi: 'Công nghệ vi nang lưu hương, lưu giữ hương thơm quý phái, thanh lịch suốt cả tuần.',
@@ -202,7 +221,7 @@ const BookingPage = () => {
     },
     {
       id: 'antibacterial',
-      icon: '🛡️',
+      icon: <IconShield size={20} style={{ color: '#069494' }} />,
       nameVi: 'Nước Giặt Kháng Khuẩn Khử Mùi',
       nameEn: 'Antibacterial & Active Shield',
       descVi: 'Khử sạch 99.9% vi khuẩn và mùi ẩm mốc, tối ưu chuyên dụng cho đồ thể thao & văn phòng.',
@@ -212,7 +231,7 @@ const BookingPage = () => {
     },
     {
       id: 'gentle',
-      icon: '🫧',
+      icon: <IconBubbles size={20} style={{ color: '#069494' }} />,
       nameVi: 'Nước Giặt Dịu Nhẹ Tiêu Chuẩn',
       nameEn: 'Classic Gentle Clean',
       descVi: 'Làm sạch sâu sợi vải êm dịu, giữ bền màu sắc ban đầu và mềm mại tự nhiên.',
@@ -222,13 +241,13 @@ const BookingPage = () => {
     },
     {
       id: 'random-det',
-      icon: '🎁',
+      icon: <IconGift size={20} style={{ color: '#046e6e' }} />,
       nameVi: 'Bóc Túi Mù Ngẫu Nhiên',
       nameEn: 'Mystery Detergent (Surprise)',
       descVi: 'Hãy để giatsaytienloi chọn giúp bạn! Chúng tôi sẽ chọn loại phù hợp nhất với từng lần giặt.',
       descEn: 'Let giatsaytienloi surprise you! We pick the best formula tailored to each wash cycle.',
-      badgeVi: '🌠 Ngẫu Nhiên',
-      badgeEn: '🌠 Surprise',
+      badgeVi: 'Ngẫu Nhiên',
+      badgeEn: 'Surprise',
       isMystery: true,
     },
   ];
@@ -236,7 +255,7 @@ const BookingPage = () => {
   const softenerOptions = [
     {
       id: 'lavender',
-      icon: '🌸',
+      icon: <IconFlower size={18} style={{ color: '#069494' }} />,
       nameVi: 'Hương Oải Hương (Lavender Relax)',
       nameEn: 'Lavender French Relax',
       scentVi: 'Thảo mộc thư thái & dễ chịu',
@@ -244,7 +263,7 @@ const BookingPage = () => {
     },
     {
       id: 'morning',
-      icon: '☀️',
+      icon: <IconSun size={18} style={{ color: '#069494' }} />,
       nameVi: 'Hương Nắng Ban Mai (Morning Fresh)',
       nameEn: 'Morning Sunlight Fresh',
       scentVi: 'Tươi mát, rạng rỡ ngày mới',
@@ -252,7 +271,7 @@ const BookingPage = () => {
     },
     {
       id: 'baby',
-      icon: '👶',
+      icon: <IconBabyCare size={18} style={{ color: '#069494' }} />,
       nameVi: 'Dịu Nhẹ Em Bé (Baby Hypoallergenic)',
       nameEn: 'Baby Soft (Hypoallergenic)',
       scentVi: 'Không hương liệu, dịu êm tuyệt đối',
@@ -260,7 +279,7 @@ const BookingPage = () => {
     },
     {
       id: 'none',
-      icon: '🚫',
+      icon: <IconBan size={18} style={{ color: '#64748b' }} />,
       nameVi: 'Không Sử Dụng Nước Xả Vải',
       nameEn: 'No Fabric Softener',
       scentVi: 'Giữ nguyên độ tự nhiên của vải',
@@ -268,11 +287,11 @@ const BookingPage = () => {
     },
     {
       id: 'random-soft',
-      icon: '🎁',
+      icon: <IconGift size={18} style={{ color: '#046e6e' }} />,
       nameVi: 'Bóc Túi Mù Ngẫu Nhiên',
       nameEn: 'Mystery Softener (Surprise)',
-      scentVi: 'giatsaytienloi sẽ chọn mùi hương bất ngờ cho bạn 🌟',
-      scentEn: 'giatsaytienloi picks a surprise scent just for you 🌟',
+      scentVi: 'giatsaytienloi sẽ chọn mùi hương bất ngờ cho bạn',
+      scentEn: 'giatsaytienloi picks a surprise scent just for you',
       isMystery: true,
     },
   ];
@@ -280,7 +299,7 @@ const BookingPage = () => {
   const deliveryOptions = [
     {
       id: 'express',
-      icon: '⚡',
+      icon: <IconBolt size={18} style={{ color: '#069494' }} />,
       nameVi: 'Ưu tiên',
       nameEn: 'Priority Express',
       timeVi: '4 - 6 Giờ',
@@ -294,7 +313,7 @@ const BookingPage = () => {
     },
     {
       id: 'standard',
-      icon: '🚚',
+      icon: <IconTruck size={18} style={{ color: '#069494' }} />,
       nameVi: 'Tiêu chuẩn',
       nameEn: 'Standard',
       timeVi: '24 Giờ',
@@ -308,7 +327,7 @@ const BookingPage = () => {
     },
     {
       id: 'scheduled',
-      icon: '⏰',
+      icon: <IconClock size={18} style={{ color: '#069494' }} />,
       nameVi: 'Đặt giao sau',
       nameEn: 'Schedule For Later',
       timeVi: 'Theo lịch hẹn',
@@ -512,7 +531,7 @@ const BookingPage = () => {
                 fontSize: '14px',
                 fontWeight: '500'
               }}>
-                <span style={{ fontSize: '16px' }}>📍</span>
+                <IconPin size={16} style={{ color: '#069494' }} />
                 <span>{lang === 'vi' ? 'Chi nhánh phục vụ:' : 'Selected Store:'} <strong>{branchFromState}</strong></span>
               </div>
             )}
@@ -689,7 +708,10 @@ const BookingPage = () => {
                           }
                         }}
                         style={{
-                          padding: '4px 10px',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 5,
+                          padding: '5px 11px',
                           borderRadius: 999,
                           border: '1px solid #0ab8b8',
                           background: '#f0fdfa',
@@ -699,13 +721,26 @@ const BookingPage = () => {
                           cursor: locating ? 'wait' : 'pointer',
                         }}
                       >
-                        {locating ? (lang === 'vi' ? '⏳ Đang định vị...' : '⏳ Locating...') : (lang === 'vi' ? '📍 Định vị' : '📍 Locate')}
+                        {locating ? (
+                          <>
+                            <IconSpinner size={13} />
+                            <span>{lang === 'vi' ? 'Đang định vị...' : 'Locating...'}</span>
+                          </>
+                        ) : (
+                          <>
+                            <IconCrosshair size={13} />
+                            <span>{lang === 'vi' ? 'Định vị' : 'Locate'}</span>
+                          </>
+                        )}
                       </button>
                       <button
                         type="button"
                         onClick={() => setMapOpen(true)}
                         style={{
-                          padding: '4px 10px',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 5,
+                          padding: '5px 11px',
                           borderRadius: 999,
                           border: '1px solid #cbd5e1',
                           background: '#ffffff',
@@ -715,7 +750,8 @@ const BookingPage = () => {
                           cursor: 'pointer',
                         }}
                       >
-                        🗺️ {lang === 'vi' ? 'Bản đồ' : 'Map'}
+                        <IconMap size={13} style={{ color: '#069494' }} />
+                        <span>{lang === 'vi' ? 'Bản đồ' : 'Map'}</span>
                       </button>
                     </div>
                   </div>
@@ -796,7 +832,7 @@ const BookingPage = () => {
                               gap: 8,
                             }}
                           >
-                            <span style={{ color: '#069494' }}>📍</span>
+                            <IconPin size={15} style={{ color: '#069494', marginTop: 2 }} />
                             <span>{item.shortLabel}</span>
                           </button>
                         ))}
@@ -804,8 +840,8 @@ const BookingPage = () => {
                     )}
                   </div>
                   {(locError || locWarning) && !usableUserLocation && (
-                    <p style={{ margin: '6px 0 0', fontSize: 12, color: '#92400e', background: '#fef3c7', padding: '6px 10px', borderRadius: 8, border: '1px solid #fde68a' }}>
-                      ⚠️ {locError || locWarning}
+                    <p style={{ margin: '6px 0 0', fontSize: 12, color: '#92400e', background: '#fef3c7', padding: '6px 10px', borderRadius: 8, border: '1px solid #fde68a', display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <IconAlert size={14} /> <span>{locError || locWarning}</span>
                     </p>
                   )}
                 </div>
@@ -813,7 +849,7 @@ const BookingPage = () => {
                 {/* 1. Detergent Selection */}
                 <div className="form-section-block">
                   <div className="form-section-title">
-                    <span>🧺</span> {t.bookingPage.detergentTitle}
+                    <IconBottle size={18} style={{ color: '#069494' }} /> {t.bookingPage.detergentTitle}
                     <span className="form-section-optional">{lang === 'vi' ? 'Tùy chọn' : 'Optional'}</span>
                   </div>
                   <div className="form-section-subtitle">{t.bookingPage.detergentSubtitle}</div>
@@ -851,7 +887,7 @@ const BookingPage = () => {
                 {/* 2. Softener Fragrance Selection */}
                 <div className="form-section-block">
                   <div className="form-section-title">
-                    <span>🌸</span> {t.bookingPage.softenerTitle}
+                    <IconFlower size={18} style={{ color: '#069494' }} /> {t.bookingPage.softenerTitle}
                     <span className="form-section-optional">{lang === 'vi' ? 'Tùy chọn' : 'Optional'}</span>
                   </div>
                   <div className="form-section-subtitle">{t.bookingPage.softenerSubtitle}</div>
@@ -885,7 +921,7 @@ const BookingPage = () => {
                 {/* 3. Delivery Method (Grab-style options list) */}
                 <div className="form-section-block">
                   <div className="form-section-title">
-                    <span>🚀</span> {t.bookingPage.deliveryTitle}
+                    <IconTruck size={18} style={{ color: '#069494' }} /> {t.bookingPage.deliveryTitle}
                   </div>
                   <div className="form-section-subtitle">{t.bookingPage.deliverySubtitle}</div>
 

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
+import { IconUser } from './AppIcons';
 
 const PhoneIcon = () => (
   <svg width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
@@ -233,7 +234,7 @@ const Header = () => {
             {isAuthenticated ? (
               <div style={{ padding: '12px 14px', background: 'var(--light-blue)', borderRadius: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--primary-dark)', display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <span>👤</span>
+                  <IconUser size={15} style={{ color: '#069494' }} />
                   <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user?.name || user?.email}</span>
                 </div>
                 {isStore && (

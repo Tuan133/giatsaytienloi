@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { getMyOrdersAPI, trackOrderAPI } from '../services/api';
 import StoreReviewBox from '../components/StoreReviewBox';
+import { IconAlert, IconCheckCircle, IconSpinner, IconCard, IconScooter, IconPhone } from '../components/AppIcons';
 import './TrackOrderPage.css';
 
 const formatVNDate = (iso) => {
@@ -331,7 +332,9 @@ export default function TrackOrderPage() {
               Nhập mã đơn hàng (VD: <strong>TL-123456</strong>) để tra cứu ngay, hoặc đăng nhập để tự động xem toàn bộ đơn giặt của bạn.
             </p>
             {error && (
-              <p style={{ color: '#dc2626', fontWeight: 600, marginBottom: 12 }}>⚠️ {error}</p>
+              <p style={{ color: '#dc2626', fontWeight: 600, marginBottom: 12, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                <IconAlert size={15} /> {error}
+              </p>
             )}
             <form
               onSubmit={handleCodeLookupSubmit}
@@ -545,6 +548,9 @@ export default function TrackOrderPage() {
                         <small>Thanh toán VietQR</small>
                         <strong
                           style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 6,
                             color:
                               currentOrder.paymentStatus === 'PAID'
                                 ? '#059669'
@@ -553,11 +559,19 @@ export default function TrackOrderPage() {
                                   : '#475569',
                           }}
                         >
-                          {currentOrder.paymentStatus === 'PAID'
-                            ? '✅ Đã thanh toán thành công'
-                            : currentOrder.paymentStatus === 'CUSTOMER_CONFIRMED'
-                              ? '⏳ Đã báo chuyển khoản · Chờ xác nhận'
-                              : '💳 Chờ chuyển khoản QR'}
+                          {currentOrder.paymentStatus === 'PAID' ? (
+                            <>
+                              <IconCheckCircle size={15} /> Đã thanh toán thành công
+                            </>
+                          ) : currentOrder.paymentStatus === 'CUSTOMER_CONFIRMED' ? (
+                            <>
+                              <IconSpinner size={14} /> Đã báo chuyển khoản · Chờ xác nhận
+                            </>
+                          ) : (
+                            <>
+                              <IconCard size={15} /> Chờ chuyển khoản QR
+                            </>
+                          )}
                         </strong>
                       </div>
                     </div>
@@ -609,10 +623,15 @@ export default function TrackOrderPage() {
                     <div className="cto-live-message">
                       <span className="cto-live-message-icon">{currentStageMeta.icon}</span>
                       <div className="cto-live-message-body">
-                        <strong>
-                          {currentOrder.shipperName
-                            ? `🛵 ${currentOrder.shipperName.replace(/^shipper\s+/i, 'Shipper ')} đang phụ trách đơn của bạn`
-                            : currentStageMeta.headline}
+                        <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                          {currentOrder.shipperName ? (
+                            <>
+                              <IconScooter size={16} style={{ color: '#069494' }} />
+                              <span>{currentOrder.shipperName.replace(/^shipper\s+/i, 'Shipper ')} đang phụ trách đơn của bạn</span>
+                            </>
+                          ) : (
+                            currentStageMeta.headline
+                          )}
                         </strong>
                         <p>
                           {currentOrder.shipperMessage || currentStageMeta.nextHint}
@@ -620,8 +639,8 @@ export default function TrackOrderPage() {
                             <>
                               {' '}
                               {currentOrder.shipperPhone.includes('*') ? (
-                                <span style={{ color: '#046e6e', fontWeight: 700 }}>
-                                  📞 SĐT shipper: {currentOrder.shipperPhone} (đăng nhập để xem đầy đủ)
+                                <span style={{ color: '#046e6e', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                                  <IconPhone size={13} /> SĐT shipper: {currentOrder.shipperPhone} (đăng nhập để xem đầy đủ)
                                 </span>
                               ) : (
                                 <a

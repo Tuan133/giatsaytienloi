@@ -4,6 +4,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { useUserLocation } from '../context/LocationContext';
 import { enrichAndSortStoresByDistance, formatDistance } from '../data/stores';
 import { usePublicStores } from '../hooks/usePublicStores';
+import { IconMap, IconPin, IconAlert } from './AppIcons';
 import './BranchSelector.css';
 
 const MapPickerModal = lazy(() => import('./MapPickerModal'));
@@ -84,7 +85,8 @@ const BranchSelector = () => {
               className="branch-view-all-btn"
               onClick={() => setMapOpen(true)}
             >
-              <span>🗺️ {isVi ? 'Chọn trên bản đồ' : 'Pick on map'}</span>
+              <IconMap size={15} style={{ color: '#069494' }} />
+              <span>{isVi ? 'Chọn trên bản đồ' : 'Pick on map'}</span>
             </button>
             <button
               type="button"
@@ -117,8 +119,9 @@ const BranchSelector = () => {
               flexWrap: 'wrap',
             }}
           >
-            <span>
-              📍 {isVi ? 'Vị trí đang dùng' : 'Using location'}: <strong>{usableLocation.address}</strong>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+              <IconPin size={15} style={{ color: '#069494' }} />
+              <span>{isVi ? 'Vị trí đang dùng' : 'Using location'}: <strong>{usableLocation.address}</strong></span>
               {typeof usableLocation.accuracy === 'number' && usableLocation.accuracy <= 250 && (
                 <span style={{ marginLeft: 8, fontSize: '0.78rem', opacity: 0.85 }}>
                   ({usableLocation.source === 'map' || usableLocation.source === 'address'
@@ -146,7 +149,7 @@ const BranchSelector = () => {
           </div>
         )}
 
-        {(locError || locWarning) && !usableLocation && (
+            {(locError || locWarning) && !usableLocation && (
           <p
             role="status"
             style={{
@@ -158,9 +161,13 @@ const BranchSelector = () => {
               fontSize: '0.88rem',
               fontWeight: 600,
               border: '1px solid #fde68a',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
             }}
           >
-            ⚠️ {locError || locWarning}
+            <IconAlert size={16} />
+            <span>{locError || locWarning}</span>
           </p>
         )}
 

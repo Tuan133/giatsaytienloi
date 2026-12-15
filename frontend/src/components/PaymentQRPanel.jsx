@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { customerConfirmTransferAPI } from '../services/api';
+import { IconCheckCircle, IconSpinner, IconAlert } from './AppIcons';
 
 const BANK_ACCOUNT_NAME = 'NGUYEN HUYNH PHUC THINH';
 const BANK_ACCOUNT_NUMBER = '1789958308';
@@ -352,9 +353,14 @@ const PaymentQRPanel = ({
             color: '#991b1b',
             marginBottom: 12,
             textAlign: 'center',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 6,
           }}
         >
-          ⚠️ {feedback}
+          <IconAlert size={15} />
+          <span>{feedback}</span>
         </div>
       )}
 
@@ -364,6 +370,10 @@ const PaymentQRPanel = ({
           onClick={handleCustomerConfirm}
           disabled={submittingConfirm}
           style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 7,
             padding: '11px 22px',
             borderRadius: 10,
             border: 'none',
@@ -374,9 +384,17 @@ const PaymentQRPanel = ({
             cursor: submittingConfirm ? 'wait' : 'pointer',
           }}
         >
-          {submittingConfirm
-            ? (isVi ? '⏳ Đang xác nhận...' : '⏳ Confirming...')
-            : (isVi ? '✅ Đã chuyển' : '✅ Transferred')}
+          {submittingConfirm ? (
+            <>
+              <IconSpinner size={15} />
+              <span>{isVi ? 'Đang xác nhận...' : 'Confirming...'}</span>
+            </>
+          ) : (
+            <>
+              <IconCheckCircle size={17} />
+              <span>{isVi ? 'Đã chuyển' : 'Transferred'}</span>
+            </>
+          )}
         </button>
 
         {onBookAnother && (

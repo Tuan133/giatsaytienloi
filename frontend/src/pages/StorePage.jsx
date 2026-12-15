@@ -9,6 +9,27 @@ import { submitBookingAPI, submitContactAPI, getMyStoreContactThreadAPI, getStor
 import { usePublicStores } from '../hooks/usePublicStores';
 import StoreReviewBox from '../components/StoreReviewBox';
 import PaymentQRPanel from '../components/PaymentQRPanel';
+import {
+  IconPin,
+  IconCrosshair,
+  IconMap,
+  IconAlert,
+  IconSpinner,
+  IconScale,
+  IconBasket,
+  IconLaundryBag,
+  IconHeavyLoad,
+  IconBottle,
+  IconLeaf,
+  IconSparkle,
+  IconBabyCare,
+  IconGift,
+  IconFlower,
+  IconSun,
+  IconBan,
+  IconBolt,
+  IconClock,
+} from '../components/AppIcons';
 import './StorePage.css';
 
 const MapPickerModal = lazy(() => import('../components/MapPickerModal'));
@@ -43,25 +64,50 @@ const MIN_EXPRESS_GAP_MIN = 240; // Tối thiểu 4 tiếng giữa giờ nhận 
 const PICKUP_LEAD_MIN = 30; // Cần đặt trước tối thiểu 30 phút để shipper kịp di chuyển
 const MAX_ADVANCE_DAYS = 30; // Cho phép đặt lịch trước tối đa 30 ngày
 
+const OptionIconChip = ({ Icon, active, muted = false }) => (
+  <span
+    style={{
+      width: 26,
+      height: 26,
+      borderRadius: 8,
+      display: 'inline-flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      flexShrink: 0,
+      background: muted
+        ? active
+          ? 'rgba(100, 116, 139, 0.16)'
+          : '#f1f5f9'
+        : active
+        ? '#069494'
+        : '#eef9f9',
+      color: muted ? '#64748b' : active ? '#ffffff' : '#069494',
+      transition: 'background 0.15s ease, color 0.15s ease',
+    }}
+  >
+    <Icon size={15} />
+  </span>
+);
+
 const DETERGENT_OPTIONS = [
-  { id: 'eco', icon: '🌿', vi: 'Organic Sinh Học', en: 'Eco Organic', value: 'Organic Sinh Học (Eco-Friendly)' },
-  { id: 'deep', icon: '✨', vi: 'Sạch Sâu Khử Khuẩn', en: 'Deep Clean', value: 'Sạch Sâu Khử Khuẩn' },
-  { id: 'baby-det', icon: '👶', vi: 'Dịu Nhẹ Em Bé', en: 'Baby Gentle', value: 'Dịu Nhẹ Em Bé (Không Hương Liệu)' },
-  { id: 'mystery-det', icon: '🎁', vi: 'Ngẫu Nhiên (Túi mù)', en: 'Mystery Pick', value: 'Bóc Túi Mù Ngẫu Nhiên' },
+  { id: 'eco', Icon: IconLeaf, vi: 'Organic Sinh Học', en: 'Eco Organic', value: 'Organic Sinh Học (Eco-Friendly)' },
+  { id: 'deep', Icon: IconSparkle, vi: 'Sạch Sâu Khử Khuẩn', en: 'Deep Clean', value: 'Sạch Sâu Khử Khuẩn' },
+  { id: 'baby-det', Icon: IconBabyCare, vi: 'Dịu Nhẹ Em Bé', en: 'Baby Gentle', value: 'Dịu Nhẹ Em Bé (Không Hương Liệu)' },
+  { id: 'mystery-det', Icon: IconGift, vi: 'Ngẫu Nhiên (Túi mù)', en: 'Mystery Pick', value: 'Bóc Túi Mù Ngẫu Nhiên' },
 ];
 
 const SOFTENER_OPTIONS = [
-  { id: 'lavender', icon: '🌸', vi: 'Hương Oải Hương', en: 'Lavender', value: 'Hương Oải Hương (Lavender)' },
-  { id: 'morning', icon: '☀️', vi: 'Nắng Ban Mai', en: 'Morning Fresh', value: 'Hương Nắng Ban Mai' },
-  { id: 'baby-soft', icon: '👶', vi: 'Dịu Nhẹ Em Bé', en: 'Baby Soft', value: 'Dịu Nhẹ Em Bé' },
-  { id: 'none', icon: '🚫', vi: 'Không dùng xả', en: 'No Softener', value: 'Không Sử Dụng Nước Xả Vải' },
+  { id: 'lavender', Icon: IconFlower, vi: 'Hương Oải Hương', en: 'Lavender', value: 'Hương Oải Hương (Lavender)' },
+  { id: 'morning', Icon: IconSun, vi: 'Nắng Ban Mai', en: 'Morning Fresh', value: 'Hương Nắng Ban Mai' },
+  { id: 'baby-soft', Icon: IconBabyCare, vi: 'Dịu Nhẹ Em Bé', en: 'Baby Soft', value: 'Dịu Nhẹ Em Bé' },
+  { id: 'none', Icon: IconBan, muted: true, vi: 'Không dùng xả', en: 'No Softener', value: 'Không Sử Dụng Nước Xả Vải' },
 ];
 
 const WEIGHT_OPTIONS = [
-  { id: '1-5kg', icon: '⚖️', vi: '1-5kg', en: '1-5 kg', value: '1-5kg' },
-  { id: '6-8kg', icon: '🧺', vi: '6-8kg', en: '6-8 kg', value: '6-8kg' },
-  { id: '8-10kg', icon: '📦', vi: '8-10kg', en: '8-10 kg', value: '8-10kg' },
-  { id: 'over-10kg', icon: '🏋️', vi: 'Trên 10kg', en: 'Over 10 kg', value: 'Trên 10kg' },
+  { id: '1-5kg', Icon: IconScale, vi: '1-5kg', en: '1-5 kg', value: '1-5kg' },
+  { id: '6-8kg', Icon: IconBasket, vi: '6-8kg', en: '6-8 kg', value: '6-8kg' },
+  { id: '8-10kg', Icon: IconLaundryBag, vi: '8-10kg', en: '8-10 kg', value: '8-10kg' },
+  { id: 'over-10kg', Icon: IconHeavyLoad, vi: 'Trên 10kg', en: 'Over 10 kg', value: 'Trên 10kg' },
 ];
 
 const formatMin = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
@@ -846,7 +892,7 @@ const StorePage = () => {
             <span className="sp-chip">{Ic.pin}{area}</span>
             {distLabel && (
               <span className="sp-chip" style={{ background: 'rgba(6, 148, 148, 0.9)', color: '#fff', borderColor: 'rgba(255,255,255,0.4)' }}>
-                📍 {isVi ? `Cách bạn ${distLabel}` : `${distLabel} away`}
+                <IconPin size={13} /> {isVi ? `Cách bạn ${distLabel}` : `${distLabel} away`}
               </span>
             )}
             <span className="sp-chip sp-chip-open" style={!isStoreOpen ? { color: '#fde68a' } : undefined}>
@@ -1069,7 +1115,9 @@ const StorePage = () => {
                     onClick={() => setTimeMode('express')}
                   >
                     <div className="sp-time-card-head">
-                      <strong>⚡ {isVi ? 'Giao siêu tốc' : 'Express delivery'}</strong>
+                      <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                        <IconBolt size={14} style={{ color: '#069494' }} /> {isVi ? 'Giao siêu tốc' : 'Express delivery'}
+                      </strong>
                       <span className="sp-time-badge is-express">
                         {storeExpressFee > 0 ? `+${storeExpressFee.toLocaleString('vi-VN')}₫` : (isVi ? 'Miễn phí' : 'Free')}
                       </span>
@@ -1098,10 +1146,13 @@ const StorePage = () => {
                         </select>
                       </div>
                     </div>
-                    <p className="sp-express-hint">
-                      ⏱️ {isVi
-                        ? `Nhận & giao cách nhau ${expressGapHours} tiếng (trong giờ mở cửa ${store.hours})`
-                        : `${expressGapHours}h turnaround (within store hours ${store.hours})`}
+                    <p className="sp-express-hint" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <IconClock size={14} />
+                      <span>
+                        {isVi
+                          ? `Nhận & giao cách nhau ${expressGapHours} tiếng (trong giờ mở cửa ${store.hours})`
+                          : `${expressGapHours}h turnaround (within store hours ${store.hours})`}
+                      </span>
                     </p>
                   </div>
                 )}
@@ -1143,7 +1194,10 @@ const StorePage = () => {
                         }
                       }}
                       style={{
-                        padding: '4px 10px',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 5,
+                        padding: '5px 11px',
                         borderRadius: 999,
                         border: '1px solid #0ab8b8',
                         background: '#f0fdfa',
@@ -1153,13 +1207,26 @@ const StorePage = () => {
                         cursor: locating ? 'wait' : 'pointer',
                       }}
                     >
-                      {locating ? (isVi ? '⏳ Đang định vị...' : '⏳ Locating...') : (isVi ? '📍 Định vị' : '📍 Locate')}
+                      {locating ? (
+                        <>
+                          <IconSpinner size={13} />
+                          <span>{isVi ? 'Đang định vị...' : 'Locating...'}</span>
+                        </>
+                      ) : (
+                        <>
+                          <IconCrosshair size={13} />
+                          <span>{isVi ? 'Định vị' : 'Locate'}</span>
+                        </>
+                      )}
                     </button>
                     <button
                       type="button"
                       onClick={() => setMapOpen(true)}
                       style={{
-                        padding: '4px 10px',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 5,
+                        padding: '5px 11px',
                         borderRadius: 999,
                         border: '1px solid #cbd5e1',
                         background: '#ffffff',
@@ -1169,7 +1236,8 @@ const StorePage = () => {
                         cursor: 'pointer',
                       }}
                     >
-                      🗺️ {isVi ? 'Bản đồ' : 'Map'}
+                      <IconMap size={13} style={{ color: '#069494' }} />
+                      <span>{isVi ? 'Bản đồ' : 'Map'}</span>
                     </button>
                   </div>
                 </div>
@@ -1252,7 +1320,7 @@ const StorePage = () => {
                             gap: 8,
                           }}
                         >
-                          <span style={{ color: '#069494' }}>📍</span>
+                          <IconPin size={15} style={{ color: '#069494', marginTop: 2 }} />
                           <span>{item.shortLabel}</span>
                         </button>
                       ))}
@@ -1260,14 +1328,15 @@ const StorePage = () => {
                   )}
                 </div>
                 {(locError || locWarning) && !usableUserLocation && (
-                  <p style={{ margin: '6px 0 0', fontSize: 12, color: '#92400e', background: '#fef3c7', padding: '6px 10px', borderRadius: 8, border: '1px solid #fde68a' }}>
-                    ⚠️ {locError || locWarning}
+                  <p style={{ margin: '6px 0 0', fontSize: 12, color: '#92400e', background: '#fef3c7', padding: '6px 10px', borderRadius: 8, border: '1px solid #fde68a', display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <IconAlert size={14} /> <span>{locError || locWarning}</span>
                   </p>
                 )}
 
                 <div style={{ marginTop: 14, marginBottom: 14 }}>
-                  <label className="sp-label" style={{ marginBottom: 8, display: 'block' }}>
-                    {isVi ? '⚖️ Ước lượng ký đồ' : '⚖️ Estimated weight'}
+                  <label className="sp-label" style={{ marginBottom: 8, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    <IconScale size={15} style={{ color: '#069494' }} />
+                    <span>{isVi ? 'Ước lượng ký đồ' : 'Estimated weight'}</span>
                   </label>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 8, marginBottom: 14 }}>
                     {WEIGHT_OPTIONS.map((opt) => {
@@ -1282,8 +1351,8 @@ const StorePage = () => {
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
-                            gap: 6,
-                            padding: '10px 12px',
+                            gap: 8,
+                            padding: '9px 12px',
                             borderRadius: 12,
                             border: active ? '1.5px solid #069494' : '1.5px solid #d5ebeb',
                             background: active ? '#e6f8f8' : '#ffffff',
@@ -1293,15 +1362,16 @@ const StorePage = () => {
                             cursor: 'pointer',
                           }}
                         >
-                          <span style={{ fontSize: 15, flexShrink: 0 }}>{opt.icon}</span>
+                          <OptionIconChip Icon={opt.Icon} active={active} />
                           <span>{isVi ? opt.vi : opt.en}</span>
                         </button>
                       );
                     })}
                   </div>
 
-                  <label className="sp-label" style={{ marginBottom: 8, display: 'block' }}>
-                    {isVi ? '🧴 Chọn nước giặt' : '🧴 Choose detergent'}
+                  <label className="sp-label" style={{ marginBottom: 8, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    <IconBottle size={15} style={{ color: '#069494' }} />
+                    <span>{isVi ? 'Chọn nước giặt' : 'Choose detergent'}</span>
                   </label>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))', gap: 8, marginBottom: 14 }}>
                     {DETERGENT_OPTIONS.map((opt) => {
@@ -1315,8 +1385,8 @@ const StorePage = () => {
                           style={{
                             display: 'flex',
                             alignItems: 'center',
-                            gap: 8,
-                            padding: '10px 12px',
+                            gap: 9,
+                            padding: '9px 12px',
                             borderRadius: 12,
                             border: active ? '1.5px solid #069494' : '1.5px solid #d5ebeb',
                             background: active ? '#e6f8f8' : '#ffffff',
@@ -1327,15 +1397,16 @@ const StorePage = () => {
                             cursor: 'pointer',
                           }}
                         >
-                          <span style={{ fontSize: 16, flexShrink: 0 }}>{opt.icon}</span>
+                          <OptionIconChip Icon={opt.Icon} active={active} />
                           <span style={{ lineHeight: 1.25 }}>{isVi ? opt.vi : opt.en}</span>
                         </button>
                       );
                     })}
                   </div>
 
-                  <label className="sp-label" style={{ marginBottom: 8, display: 'block' }}>
-                    {isVi ? '🌸 Chọn nước xả vải' : '🌸 Choose fabric softener'}
+                  <label className="sp-label" style={{ marginBottom: 8, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    <IconFlower size={15} style={{ color: '#069494' }} />
+                    <span>{isVi ? 'Chọn nước xả vải' : 'Choose fabric softener'}</span>
                   </label>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))', gap: 8 }}>
                     {SOFTENER_OPTIONS.map((opt) => {
@@ -1349,8 +1420,8 @@ const StorePage = () => {
                           style={{
                             display: 'flex',
                             alignItems: 'center',
-                            gap: 8,
-                            padding: '10px 12px',
+                            gap: 9,
+                            padding: '9px 12px',
                             borderRadius: 12,
                             border: active ? '1.5px solid #069494' : '1.5px solid #d5ebeb',
                             background: active ? '#e6f8f8' : '#ffffff',
@@ -1361,7 +1432,7 @@ const StorePage = () => {
                             cursor: 'pointer',
                           }}
                         >
-                          <span style={{ fontSize: 16, flexShrink: 0 }}>{opt.icon}</span>
+                          <OptionIconChip Icon={opt.Icon} active={active} muted={Boolean(opt.muted)} />
                           <span style={{ lineHeight: 1.25 }}>{isVi ? opt.vi : opt.en}</span>
                         </button>
                       );
@@ -1671,7 +1742,9 @@ const StorePage = () => {
                   </div>
                   <p style={{ margin: 0, fontSize: 13.5, color: '#334155', lineHeight: 1.55 }}>{rev.comment}</p>
                   {rev.serviceType && (
-                    <span style={{ fontSize: 11.5, color: '#069494', fontWeight: 700 }}>🧺 {rev.serviceType}</span>
+                    <span style={{ fontSize: 11.5, color: '#069494', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                      <IconBasket size={13} /> {rev.serviceType}
+                    </span>
                   )}
                 </article>
               );
@@ -1702,7 +1775,7 @@ const StorePage = () => {
                   <span>{isVi ? s.area : s.areaEn}</span>
                   <em>
                     ★ {s.rating}
-                    {otherDist ? ` • 📍 ${otherDist}` : ''}
+                    {otherDist ? ` • ${otherDist}` : ''}
                   </em>
                 </div>
               </Link>

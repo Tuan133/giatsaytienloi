@@ -5,6 +5,7 @@ import { useUserLocation } from '../context/LocationContext';
 import { enrichAndSortStoresByDistance, formatDistance } from '../data/stores';
 import { SERVICE_FILTERS, storeSupportsService } from '../data/serviceFilters';
 import { usePublicStores } from '../hooks/usePublicStores';
+import { IconMap, IconPin, IconAlert } from '../components/AppIcons';
 import './AllStoresPage.css';
 
 const MapPickerModal = lazy(() => import('../components/MapPickerModal'));
@@ -180,7 +181,8 @@ const AllStoresPage = () => {
                 className="asp-pill sm"
                 onClick={() => setMapOpen(true)}
               >
-                <span>🗺️ {isVi ? 'Chọn trên bản đồ' : 'Pick on map'}</span>
+                <IconMap size={14} style={{ color: '#069494' }} />
+                <span>{isVi ? 'Chọn trên bản đồ' : 'Pick on map'}</span>
               </button>
               <button
                 type="button"
@@ -213,7 +215,10 @@ const AllStoresPage = () => {
                 flexWrap: 'wrap',
               }}
             >
-              <span>📍 {isVi ? 'Vị trí hiện tại' : 'Location'}: <strong>{usableLocation.address}</strong></span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                <IconPin size={15} style={{ color: '#069494' }} />
+                <span>{isVi ? 'Vị trí hiện tại' : 'Location'}: <strong>{usableLocation.address}</strong></span>
+              </span>
               <button
                 type="button"
                 onClick={() => setMapOpen(true)}
@@ -245,9 +250,13 @@ const AllStoresPage = () => {
                 fontSize: '0.86rem',
                 fontWeight: 600,
                 border: '1px solid #fde68a',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 7,
               }}
             >
-              ⚠️ {locError || locWarning}
+              <IconAlert size={15} />
+              <span>{locError || locWarning}</span>
             </p>
           )}
         </div>

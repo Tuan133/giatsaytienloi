@@ -4,6 +4,7 @@ import { useUserLocation } from '../context/LocationContext';
 import { searchAddressVN, resolvePlaceDetailVN } from '../utils/geocoding';
 import { compressImageFile } from '../utils/imageCompress';
 import { updateProfileAPI, changePasswordAPI } from '../services/api';
+import { IconCrosshair, IconMap, IconPin, IconSpinner, IconAlert } from '../components/AppIcons';
 import './ProfilePage.css';
 
 const MapPickerModal = lazy(() => import('../components/MapPickerModal'));
@@ -317,15 +318,28 @@ const OrderHistoryPage = () => {
                       className="cp-gps-btn"
                       onClick={handleDetectAddress}
                       disabled={locating}
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
                     >
-                      {locating ? '⏳ Đang lấy vị trí...' : '📍 Lấy vị trí hiện tại'}
+                      {locating ? (
+                        <>
+                          <IconSpinner size={13} />
+                          <span>Đang lấy vị trí...</span>
+                        </>
+                      ) : (
+                        <>
+                          <IconCrosshair size={13} />
+                          <span>Lấy vị trí hiện tại</span>
+                        </>
+                      )}
                     </button>
                     <button
                       type="button"
                       className="cp-gps-btn"
                       onClick={() => setMapOpen(true)}
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
                     >
-                      🗺️ Bản đồ
+                      <IconMap size={13} />
+                      <span>Bản đồ</span>
                     </button>
                   </div>
                 </div>
@@ -366,14 +380,14 @@ const OrderHistoryPage = () => {
                           }
                         }}
                       >
-                        📍 {item.shortLabel}
+                        <IconPin size={14} style={{ color: '#069494' }} /> <span>{item.shortLabel}</span>
                       </button>
                     ))}
                   </div>
                 )}
                 {locWarning && (
-                  <p style={{ margin: '6px 0 0', fontSize: 12, color: '#92400e', background: '#fef3c7', padding: '6px 10px', borderRadius: 8, border: '1px solid #fde68a' }}>
-                    ⚠️ {locWarning}
+                  <p style={{ margin: '6px 0 0', fontSize: 12, color: '#92400e', background: '#fef3c7', padding: '6px 10px', borderRadius: 8, border: '1px solid #fde68a', display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <IconAlert size={14} /> <span>{locWarning}</span>
                   </p>
                 )}
               </div>

@@ -4115,6 +4115,12 @@ select {
   accent-color: var(--primary);
 }
 
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 /* ─── Laundry Selection & Delivery Options ─────────────────────── */
 .form-section-block {
   margin-top: 24px;

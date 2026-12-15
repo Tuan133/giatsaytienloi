@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import SupportChatPanel from '../components/SupportChatPanel';
+import { IconChat } from '../components/AppIcons';
 
 const SupportChatPage = () => {
   return (
@@ -19,8 +20,9 @@ const SupportChatPage = () => {
           }}
         >
           <div>
-            <h1 style={{ margin: '0 0 4px', fontSize: '1.45rem', fontWeight: 800 }}>
-              💬 Nhắn tin trực tiếp với giatsaytienloi
+            <h1 style={{ margin: '0 0 4px', fontSize: '1.45rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: 8 }}>
+              <IconChat size={22} />
+              <span>Nhắn tin trực tiếp với giatsaytienloi</span>
             </h1>
             <p style={{ margin: 0, fontSize: 13.5, opacity: 0.92 }}>
               Admin nhận tin nhắn và phản hồi trực tiếp theo thời gian thực.

@@ -10,6 +10,21 @@ import {
   updateBookingStatusAPI,
   updateProfileAPI,
 } from '../services/api';
+import {
+  IconStore,
+  IconCheck,
+  IconPhone,
+  IconBasket,
+  IconScale,
+  IconClock,
+  IconTruck,
+  IconCheckCircle,
+  IconSpinner,
+  IconCard,
+  IconScooter,
+  IconPin,
+  IconMap,
+} from '../components/AppIcons';
 import './ShipperPortalPage.css';
 
 const buildGoogleMapsUrl = (lat, lng, address) => {
@@ -446,36 +461,58 @@ export default function ShipperPortalPage() {
                           <span className="shp-badge" style={{ background: st.bg, color: st.color }}>
                             {st.label}
                           </span>
-                          <span className="shp-store-chip">🏪 {b.storeName || 'Hệ thống giatsaytienloi'}</span>
+                          <span className="shp-store-chip" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                            <IconStore size={13} /> {b.storeName || 'Hệ thống giatsaytienloi'}
+                          </span>
                           {isMine && (
-                            <span className="shp-badge" style={{ background: '#046e6e', color: '#fff' }}>
-                              ✓ Đơn của tôi
+                            <span className="shp-badge" style={{ background: '#046e6e', color: '#fff', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                              <IconCheck size={12} /> Đơn của tôi
                             </span>
                           )}
                         </div>
 
                         <div className="shp-info">
                           <strong>{b.lastName} {b.firstName}</strong> ·{' '}
-                          <a href={`tel:${b.phone}`}>📞 {b.phone}</a>
+                          <a href={`tel:${b.phone}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+                            <IconPhone size={13} /> {b.phone}
+                          </a>
                           <br />
-                          🧺 Dịch vụ: {b.serviceType}
-                          {b.estimatedWeight ? ` • ⚖️ ${b.estimatedWeight}` : ''}
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                            <IconBasket size={13} /> Dịch vụ: {b.serviceType}
+                          </span>
+                          {b.estimatedWeight && (
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginLeft: 8 }}>
+                              • <IconScale size={13} /> {b.estimatedWeight}
+                            </span>
+                          )}
                           {b.pickupDate && (
-                            <>
-                              {' '}· ⏰ {b.pickupDate} {b.pickupTime ? `(${b.pickupTime})` : ''}
-                            </>
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginLeft: 6 }}>
+                              · <IconClock size={13} /> {b.pickupDate} {b.pickupTime ? `(${b.pickupTime})` : ''}
+                            </span>
                           )}
                           {(b.shippingFee > 0 || b.totalAmount > 0 || typeof b.distanceKm === 'number') && (
                             <>
                               <br />
-                              🚚 Phí giao nhận: <strong>{(b.totalAmount || b.shippingFee || 0).toLocaleString('vi-VN')}₫</strong>
+                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                                <IconTruck size={13} /> Phí giao nhận: <strong>{(b.totalAmount || b.shippingFee || 0).toLocaleString('vi-VN')}₫</strong>
+                              </span>
                               {typeof b.distanceKm === 'number' ? ` (${b.distanceKm.toFixed(1)} km)` : ''}
                               {' · '}
-                              {b.paymentStatus === 'PAID'
-                                ? '✅ Đã TT QR'
-                                : b.paymentStatus === 'CUSTOMER_CONFIRMED'
-                                  ? '⏳ Chờ duyệt CK'
-                                  : '💳 Chưa TT QR'}
+                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                                {b.paymentStatus === 'PAID' ? (
+                                  <>
+                                    <IconCheckCircle size={13} style={{ color: '#059669' }} /> Đã TT QR
+                                  </>
+                                ) : b.paymentStatus === 'CUSTOMER_CONFIRMED' ? (
+                                  <>
+                                    <IconSpinner size={12} /> Chờ duyệt CK
+                                  </>
+                                ) : (
+                                  <>
+                                    <IconCard size={13} /> Chưa TT QR
+                                  </>
+                                )}
+                              </span>
                             </>
                           )}
                         </div>
@@ -488,8 +525,10 @@ export default function ShipperPortalPage() {
                             className="shp-btn primary"
                             disabled={busy}
                             onClick={() => handleClaim(b)}
+                            style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
                           >
-                            {busy ? 'Đang nhận...' : '🛵 Nhận đơn này'}
+                            <IconScooter size={15} />
+                            <span>{busy ? 'Đang nhận...' : 'Nhận đơn này'}</span>
                           </button>
                         )}
                         {isMine && b.status === 'WASHING' && (
@@ -498,8 +537,10 @@ export default function ShipperPortalPage() {
                             className="shp-btn secondary"
                             disabled={busy}
                             onClick={() => handleQuickStatus(b, 'DELIVERING')}
+                            style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
                           >
-                            🚚 Bắt đầu giao trả
+                            <IconTruck size={15} />
+                            <span>Bắt đầu giao trả</span>
                           </button>
                         )}
                         {isMine && b.status === 'DELIVERING' && (
@@ -508,8 +549,10 @@ export default function ShipperPortalPage() {
                             className="shp-btn success"
                             disabled={busy}
                             onClick={() => handleQuickStatus(b, 'COMPLETED')}
+                            style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
                           >
-                            ✓ Xác nhận hoàn thành
+                            <IconCheck size={14} />
+                            <span>Xác nhận hoàn thành</span>
                           </button>
                         )}
                       </div>
@@ -520,7 +563,9 @@ export default function ShipperPortalPage() {
                       <div className="shp-loc-card customer">
                         <div className="shp-loc-text">
                           <div className="shp-loc-label">
-                            <span>📍 Địa chỉ khách hàng</span>
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                              <IconPin size={14} style={{ color: '#069494' }} /> Địa chỉ khách hàng
+                            </span>
                             {hasCustomerGps && (
                               <span className="shp-loc-gps-tag">✓ Tọa độ chính xác</span>
                             )}
@@ -535,7 +580,7 @@ export default function ShipperPortalPage() {
                             className="shp-map-btn customer"
                             aria-label={`Chỉ đường Google Maps tới khách ${b.address}`}
                           >
-                            🗺️ Chỉ đường Google Maps
+                            <IconMap size={14} /> Chỉ đường Google Maps
                           </a>
                         )}
                       </div>
@@ -543,7 +588,9 @@ export default function ShipperPortalPage() {
                       <div className="shp-loc-card store">
                         <div className="shp-loc-text">
                           <div className="shp-loc-label">
-                            <span>🏪 Địa chỉ cửa hàng ({b.storeName || 'giatsaytienloi'})</span>
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                              <IconStore size={14} style={{ color: '#046e6e' }} /> Địa chỉ cửa hàng ({b.storeName || 'giatsaytienloi'})
+                            </span>
                           </div>
                           <div className="shp-loc-addr">
                             {storeInfo.storeAddress || b.storeName || 'Chưa cập nhật địa chỉ cửa hàng'}
@@ -557,7 +604,7 @@ export default function ShipperPortalPage() {
                             className="shp-map-btn store"
                             aria-label={`Chỉ đường Google Maps tới cửa hàng ${b.storeName || ''}`}
                           >
-                            🗺️ Chỉ đường Google Maps
+                            <IconMap size={14} /> Chỉ đường Google Maps
                           </a>
                         )}
                       </div>

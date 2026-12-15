@@ -8,6 +8,7 @@ import {
   sendCustomerChatMessageAPI,
   markCustomerChatReadAPI,
 } from '../services/api';
+import { IconLock, IconSpinner, IconShield, IconAlert } from './AppIcons';
 
 const formatChatTime = (iso) => {
   if (!iso) return '';
@@ -149,7 +150,20 @@ const SupportChatPanel = ({ compact = false, onUnreadChange }) => {
           background: '#f8fefe',
         }}
       >
-        <div style={{ fontSize: 34 }}>🔐</div>
+        <div
+          style={{
+            width: 52,
+            height: 52,
+            borderRadius: 14,
+            background: '#e6f8f8',
+            color: '#069494',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <IconLock size={24} />
+        </div>
         <div style={{ fontWeight: 700, fontSize: 15, color: '#0f2929' }}>
           Vui lòng đăng nhập để nhắn tin
         </div>
@@ -194,8 +208,18 @@ const SupportChatPanel = ({ compact = false, onUnreadChange }) => {
           gap: 8,
         }}
       >
-        <span>
-          {connected ? '🟢 Kết nối realtime với Admin' : '🔄 Đang đồng bộ tin nhắn...'}
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          {connected ? (
+            <>
+              <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#10b981', display: 'inline-block' }} />
+              <span>Kết nối realtime với Admin</span>
+            </>
+          ) : (
+            <>
+              <IconSpinner size={13} />
+              <span>Đang đồng bộ tin nhắn...</span>
+            </>
+          )}
         </span>
         <span style={{ fontSize: 11.5, fontWeight: 600, color: '#046e6e' }}>
           {user?.name || 'Khách hàng'}
@@ -215,18 +239,18 @@ const SupportChatPanel = ({ compact = false, onUnreadChange }) => {
         }}
       >
         {messages.length === 0 ? (
-          <div
-            style={{
-              margin: 'auto',
-              textAlign: 'center',
-              color: '#527373',
-              fontSize: 13,
-              maxWidth: 260,
-              lineHeight: 1.5,
-            }}
-          >
-            👋 Xin chào! Hãy nhắn tin cho <strong>giatsaytienloi</strong>, Admin sẽ đọc và phản hồi ngay lập tức.
-          </div>
+            <div
+              style={{
+                margin: 'auto',
+                textAlign: 'center',
+                color: '#527373',
+                fontSize: 13,
+                maxWidth: 260,
+                lineHeight: 1.5,
+              }}
+            >
+              Xin chào! Hãy nhắn tin cho <strong>giatsaytienloi</strong>, Admin sẽ đọc và phản hồi ngay lập tức.
+            </div>
         ) : (
           messages.map((m) => {
             const isAdmin = m.senderRole === 'ADMIN';
@@ -241,8 +265,13 @@ const SupportChatPanel = ({ compact = false, onUnreadChange }) => {
                   alignItems: isAdmin ? 'flex-start' : 'flex-end',
                 }}
               >
-                <span style={{ fontSize: 10.5, color: '#64748b', marginBottom: 2, padding: '0 4px' }}>
-                  {isAdmin ? `🛡️ ${m.senderName || 'Admin giatsaytienloi'}` : 'Bạn'} · {formatChatTime(m.createdAt)}
+                <span style={{ fontSize: 10.5, color: '#64748b', marginBottom: 2, padding: '0 4px', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                  {isAdmin ? (
+                    <>
+                      <IconShield size={11} style={{ color: '#069494' }} />
+                      <span>{m.senderName || 'Admin giatsaytienloi'}</span>
+                    </>
+                  ) : 'Bạn'} · {formatChatTime(m.createdAt)}
                 </span>
                 <div
                   style={{
@@ -266,8 +295,9 @@ const SupportChatPanel = ({ compact = false, onUnreadChange }) => {
       </div>
 
       {error && (
-        <div style={{ padding: '4px 12px', fontSize: 12, color: '#dc2626', background: '#fee2e2' }}>
-          ⚠️ {error}
+        <div style={{ padding: '4px 12px', fontSize: 12, color: '#dc2626', background: '#fee2e2', display: 'flex', alignItems: 'center', gap: 6 }}>
+          <IconAlert size={13} />
+          <span>{error}</span>
         </div>
       )}
 

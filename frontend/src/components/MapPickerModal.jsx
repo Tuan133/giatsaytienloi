@@ -3,6 +3,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { reverseGeocodeVN, searchAddressVN, resolvePlaceDetailVN } from '../utils/geocoding';
 import { useUserLocation } from '../context/LocationContext';
+import { IconMap, IconPin, IconCrosshair, IconSpinner, IconCheck } from './AppIcons';
 import './MapPickerModal.css';
 
 const DEFAULT_CENTER = { lat: 10.7769, lng: 106.7009 }; // Trung tâm TP.HCM
@@ -270,7 +271,10 @@ const MapPickerModal = ({
       <div className="mpm-dialog">
         <div className="mpm-header">
           <div className="mpm-title-wrap">
-            <h3>{title || (isVi ? '🗺️ Chọn vị trí chính xác trên bản đồ' : '🗺️ Pin your exact location')}</h3>
+            <h3 style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
+              <IconMap size={18} style={{ color: '#069494' }} />
+              <span>{title || (isVi ? 'Chọn vị trí chính xác trên bản đồ' : 'Pin your exact location')}</span>
+            </h3>
             <p>
               {isVi
                 ? 'Tìm tên đường hoặc chạm / kéo ghim xanh tới đúng nhà bạn để tính khoảng cách chuẩn.'
@@ -316,7 +320,8 @@ const MapPickerModal = ({
               <div className="mpm-suggestions">
                 {searching && suggestions.length === 0 ? (
                   <div className="mpm-suggestion-item" style={{ color: '#64748b' }}>
-                    ⏳ {isVi ? 'Đang tìm địa chỉ...' : 'Searching...'}
+                    <IconSpinner size={14} />
+                    <span>{isVi ? 'Đang tìm địa chỉ...' : 'Searching...'}</span>
                   </div>
                 ) : (
                   suggestions.map((item) => (
@@ -329,7 +334,7 @@ const MapPickerModal = ({
                         handleSelectSuggestion(item);
                       }}
                     >
-                      <span style={{ color: '#069494' }}>📍</span>
+                      <IconPin size={15} style={{ color: '#069494' }} />
                       <span>{item.shortLabel}</span>
                     </button>
                   ))
@@ -343,8 +348,19 @@ const MapPickerModal = ({
             className="mpm-locate-btn"
             onClick={handleLocateMe}
             disabled={locating}
+            style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
           >
-            {locating ? (isVi ? '⏳ Đang định vị...' : '⏳ Locating...') : (isVi ? '📍 Vị trí của tôi' : '📍 Locate me')}
+            {locating ? (
+              <>
+                <IconSpinner size={14} />
+                <span>{isVi ? 'Đang định vị...' : 'Locating...'}</span>
+              </>
+            ) : (
+              <>
+                <IconCrosshair size={15} />
+                <span>{isVi ? 'Vị trí của tôi' : 'Locate me'}</span>
+              </>
+            )}
           </button>
         </div>
 
@@ -357,14 +373,18 @@ const MapPickerModal = ({
 
         <div className="mpm-footer">
           <div className="mpm-picked-box">
-            <div className="mpm-picked-label">
-              {resolvingAddr
-                ? isVi
-                  ? '⏳ Đang giải mã địa chỉ tại điểm ghim...'
-                  : '⏳ Resolving address...'
-                : isVi
-                ? '📍 Địa chỉ đã chọn'
-                : '📍 Selected location'}
+            <div className="mpm-picked-label" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+              {resolvingAddr ? (
+                <>
+                  <IconSpinner size={13} />
+                  <span>{isVi ? 'Đang giải mã địa chỉ tại điểm ghim...' : 'Resolving address...'}</span>
+                </>
+              ) : (
+                <>
+                  <IconPin size={14} style={{ color: '#069494' }} />
+                  <span>{isVi ? 'Địa chỉ đã chọn' : 'Selected location'}</span>
+                </>
+              )}
             </div>
             <div className="mpm-picked-addr">
               {address || `${coords.lat.toFixed(6)}, ${coords.lng.toFixed(6)}`}
@@ -383,8 +403,10 @@ const MapPickerModal = ({
               className="mpm-btn-confirm"
               onClick={handleConfirm}
               disabled={resolvingAddr}
+              style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
             >
-              {isVi ? '✓ Xác nhận vị trí này' : '✓ Confirm this location'}
+              <IconCheck size={14} />
+              <span>{isVi ? 'Xác nhận vị trí này' : 'Confirm this location'}</span>
             </button>
           </div>
         </div>
