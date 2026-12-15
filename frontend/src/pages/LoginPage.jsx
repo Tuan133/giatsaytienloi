@@ -124,12 +124,12 @@ const LoginPage = () => {
               style={{ width: 120, height: 'auto', display: 'block' }}
             />
           </Link>
-          <h1 className="auth-card__title">{forgotMode ? 'Quên mật khẩu?' : 'Chào mừng trở lại!'}</h1>
-          <p className="auth-card__subtitle">
-            {forgotMode
-              ? 'Nhập Gmail đã đăng ký để hệ thống (thinhvatuan05@gmail.com) gửi mật khẩu mới về hộp thư của bạn'
-              : 'Đăng nhập để theo dõi đơn hàng và quản lý tài khoản'}
-          </p>
+          <h1 className="auth-card__title">{forgotMode ? 'Quên mật khẩu?' : 'Chào Mừng'}</h1>
+          {forgotMode && (
+            <p className="auth-card__subtitle">
+              Nhập Gmail đã đăng ký để hệ thống (thinhvatuan05@gmail.com) gửi mật khẩu mới về hộp thư của bạn
+            </p>
+          )}
         </div>
 
         {forgotMode ? (
