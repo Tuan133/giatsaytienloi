@@ -189,12 +189,7 @@ function ChatWidget() {
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, color: 'var(--primary)' }}>
                     <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
                   </svg>
-                  <span>Nhắn tin giatsaytienloi</span>
-                  {!isAuthenticated && (
-                    <span style={{ marginLeft: 'auto', fontSize: 11, fontWeight: 600, color: '#64748b' }}>
-                      Đăng nhập →
-                    </span>
-                  )}
+                  Nhắn tin giatsaytienloi
                 </button>
                 <a href="tel:131546" className="chat-action-btn primary" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
