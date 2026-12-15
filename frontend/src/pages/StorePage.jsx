@@ -618,7 +618,6 @@ const StorePage = () => {
   const distanceKm = usableUserLocation && typeof store.lat === 'number' && typeof store.lng === 'number'
     ? calculateDistanceKm(usableUserLocation.lat, usableUserLocation.lng, store.lat, store.lng)
     : null;
-  const distLabel = formatDistance(distanceKm);
   const isStoreOpen = store.isOpen !== false;
   const storeFixedSlot = store.fixedTimeSlot || FIXED_TIME_SLOT;
   const storeExpressFee = typeof store.expressFee === 'number' ? store.expressFee : 30000;
@@ -890,11 +889,6 @@ const StorePage = () => {
           <div className="sp-hero-meta">
             <span className="sp-chip sp-chip-star">★ {store.rating} · {store.reviewsCount} {isVi ? 'đánh giá' : 'reviews'}</span>
             <span className="sp-chip">{Ic.pin}{area}</span>
-            {distLabel && (
-              <span className="sp-chip" style={{ background: 'rgba(6, 148, 148, 0.9)', color: '#fff', borderColor: 'rgba(255,255,255,0.4)' }}>
-                <IconPin size={13} /> {isVi ? `Cách bạn ${distLabel}` : `${distLabel} away`}
-              </span>
-            )}
             <span className="sp-chip sp-chip-open" style={!isStoreOpen ? { color: '#fde68a' } : undefined}>
               ● {isStoreOpen ? (isVi ? 'Đang mở cửa' : 'Open now') : (isVi ? 'Đang tạm nghỉ' : 'Temporarily closed')} · {store.hours}
             </span>
