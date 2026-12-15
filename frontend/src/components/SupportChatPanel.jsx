@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import {
   getChatStreamTicketAPI,
@@ -7,31 +8,6 @@ import {
   sendCustomerChatMessageAPI,
   markCustomerChatReadAPI,
 } from '../services/api';
-
-const SESSION_KEY = 'tlaundry_chat_session_id';
-
-const generateStrongSessionId = (prefix = 'g') => {
-  if (typeof window !== 'undefined' && window.crypto?.getRandomValues) {
-    const arr = new Uint8Array(16);
-    window.crypto.getRandomValues(arr);
-    const hex = Array.from(arr, (b) => b.toString(16).padStart(2, '0')).join('');
-    return `${prefix}_${hex}`;
-  }
-  return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 12)}`;
-};
-
-const getOrCreateGuestSessionId = () => {
-  try {
-    let sid = localStorage.getItem(SESSION_KEY);
-    if (!sid || sid.length < 16) {
-      sid = generateStrongSessionId('g');
-      localStorage.setItem(SESSION_KEY, sid);
-    }
-    return sid;
-  } catch {
-    return generateStrongSessionId('g');
-  }
-};
 
 const formatChatTime = (iso) => {
   if (!iso) return '';
@@ -44,9 +20,7 @@ const formatChatTime = (iso) => {
 
 const SupportChatPanel = ({ compact = false, onUnreadChange }) => {
   const { user, isAuthenticated } = useAuth();
-  const [sessionId] = useState(getOrCreateGuestSessionId);
   const [messages, setMessages] = useState([]);
-  const [guestName, setGuestName] = useState('');
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
   const [connected, setConnected] = useState(false);
@@ -61,18 +35,24 @@ const SupportChatPanel = ({ compact = false, onUnreadChange }) => {
         onUnreadChange(Number(thread?.unreadByCustomer || 0));
       }
       if (Number(thread?.unreadByCustomer || 0) > 0) {
-        markCustomerChatReadAPI(sessionId).catch(() => {});
+        markCustomerChatReadAPI().catch(() => {});
       }
     },
-    [onUnreadChange, sessionId]
+    [onUnreadChange]
   );
 
   useEffect(() => {
+    if (!isAuthenticated) {
+      setMessages([]);
+      setConnected(false);
+      return;
+    }
+
     let closed = false;
     let es = null;
     let fallbackTimer = null;
 
-    getMyChatThreadAPI(sessionId)
+    getMyChatThreadAPI()
       .then((res) => {
         if (!closed && res?.data) applyThread(res.data);
       })
@@ -81,16 +61,14 @@ const SupportChatPanel = ({ compact = false, onUnreadChange }) => {
     const openStream = async () => {
       if (typeof EventSource === 'undefined' || closed) return;
       let ticket = '';
-      if (isAuthenticated) {
-        try {
-          const tRes = await getChatStreamTicketAPI();
-          ticket = tRes?.ticket || '';
-        } catch {
-          ticket = '';
-        }
+      try {
+        const tRes = await getChatStreamTicketAPI();
+        ticket = tRes?.ticket || '';
+      } catch {
+        ticket = '';
       }
-      if (closed) return;
-      const streamUrl = getChatStreamUrl({ sessionId, ticket });
+      if (closed || !ticket) return;
+      const streamUrl = getChatStreamUrl({ ticket });
       es = new EventSource(streamUrl);
       es.addEventListener('open', () => {
         if (!closed) setConnected(true);
@@ -114,7 +92,7 @@ const SupportChatPanel = ({ compact = false, onUnreadChange }) => {
 
     fallbackTimer = setInterval(() => {
       if (document.visibilityState === 'visible') {
-        getMyChatThreadAPI(sessionId)
+        getMyChatThreadAPI()
           .then((res) => {
             if (!closed && res?.data) applyThread(res.data);
           })
@@ -127,7 +105,7 @@ const SupportChatPanel = ({ compact = false, onUnreadChange }) => {
       if (es) es.close();
       if (fallbackTimer) clearInterval(fallbackTimer);
     };
-  }, [sessionId, isAuthenticated, applyThread]);
+  }, [isAuthenticated, applyThread]);
 
   useEffect(() => {
     const el = listRef.current;
@@ -139,13 +117,12 @@ const SupportChatPanel = ({ compact = false, onUnreadChange }) => {
   const handleSend = async (e) => {
     e.preventDefault();
     const text = draft.trim();
-    if (!text || sending) return;
+    if (!isAuthenticated || !text || sending) return;
     setSending(true);
     setError('');
     try {
       const res = await sendCustomerChatMessageAPI({
-        sessionId,
-        senderName: isAuthenticated ? user?.name : guestName.trim() || 'Khách hàng',
+        senderName: user?.name || 'Khách hàng',
         text,
       });
       setDraft('');
@@ -156,6 +133,51 @@ const SupportChatPanel = ({ compact = false, onUnreadChange }) => {
       setSending(false);
     }
   };
+
+  if (!isAuthenticated) {
+    return (
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          textAlign: 'center',
+          gap: 12,
+          padding: '28px 20px',
+          height: compact ? 340 : 420,
+          background: '#f8fefe',
+        }}
+      >
+        <div style={{ fontSize: 34 }}>🔐</div>
+        <div style={{ fontWeight: 700, fontSize: 15, color: '#0f2929' }}>
+          Vui lòng đăng nhập để nhắn tin
+        </div>
+        <p style={{ margin: 0, fontSize: 13, color: '#527373', maxWidth: 260, lineHeight: 1.5 }}>
+          Bạn cần đăng nhập tài khoản để gửi tin nhắn và nhận phản hồi realtime từ giatsaytienloi.
+        </p>
+        <Link
+          to="/login"
+          state={{
+            from: '/chat',
+            requireAuthNotice: true,
+            authNotice: 'Vui lòng đăng nhập để nhắn tin trực tiếp với giatsaytienloi.',
+          }}
+          style={{
+            padding: '10px 20px',
+            borderRadius: 10,
+            background: '#069494',
+            color: '#ffffff',
+            fontWeight: 700,
+            fontSize: 13.5,
+            textDecoration: 'none',
+          }}
+        >
+          Đăng nhập ngay →
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: compact ? 340 : 480 }}>
@@ -175,22 +197,9 @@ const SupportChatPanel = ({ compact = false, onUnreadChange }) => {
         <span>
           {connected ? '🟢 Kết nối realtime với Admin' : '🔄 Đang đồng bộ tin nhắn...'}
         </span>
-        {!isAuthenticated && (
-          <input
-            type="text"
-            value={guestName}
-            onChange={(e) => setGuestName(e.target.value)}
-            placeholder="Tên của bạn (tùy chọn)"
-            style={{
-              width: 145,
-              padding: '3px 8px',
-              borderRadius: 8,
-              border: '1px solid #bfe3e3',
-              fontSize: 11.5,
-              background: '#ffffff',
-            }}
-          />
-        )}
+        <span style={{ fontSize: 11.5, fontWeight: 600, color: '#046e6e' }}>
+          {user?.name || 'Khách hàng'}
+        </span>
       </div>
 
       <div

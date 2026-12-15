@@ -216,22 +216,21 @@ export const getServicesAPI = () => request('/services', 'GET');
 // ─── Realtime Support Chat APIs ───────────────────────────────────────────────
 export const getChatStreamTicketAPI = () => request('/chat/stream-ticket', 'POST');
 
-export const getChatStreamUrl = ({ sessionId = '', ticket = '' } = {}) => {
+export const getChatStreamUrl = ({ ticket = '' } = {}) => {
   const params = new URLSearchParams();
-  if (sessionId) params.set('sessionId', sessionId);
   if (ticket) params.set('ticket', ticket);
   const qs = params.toString();
   return `${API_BASE_URL}/chat/stream${qs ? '?' + qs : ''}`;
 };
 
-export const getMyChatThreadAPI = (sessionId = '') =>
-  request(`/chat/my-thread${sessionId ? `?sessionId=${encodeURIComponent(sessionId)}` : ''}`, 'GET');
+export const getMyChatThreadAPI = () =>
+  request('/chat/my-thread', 'GET');
 
 export const sendCustomerChatMessageAPI = (payload) =>
   request('/chat/send', 'POST', payload);
 
-export const markCustomerChatReadAPI = (sessionId = '') =>
-  request('/chat/read', 'POST', { sessionId });
+export const markCustomerChatReadAPI = () =>
+  request('/chat/read', 'POST', {});
 
 export const getAdminChatThreadsAPI = () =>
   request('/admin/chat/threads', 'GET');

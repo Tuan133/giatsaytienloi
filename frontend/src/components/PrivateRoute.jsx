@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext';
  * PrivateRoute - Bảo vệ route, yêu cầu đăng nhập
  * @param {string[]} roles - Danh sách role được phép (nếu rỗng = tất cả role đã đăng nhập)
  */
-const PrivateRoute = ({ children, roles = [] }) => {
+const PrivateRoute = ({ children, roles = [], requireAuthNotice = false, authNotice = '' }) => {
   const { isAuthenticated, user, loading } = useAuth();
   const location = useLocation();
 
@@ -36,7 +36,17 @@ const PrivateRoute = ({ children, roles = [] }) => {
 
   // Chưa đăng nhập -> redirect về /login, lưu lại URL hiện tại
   if (!isAuthenticated) {
-    return <Navigate to="/login" state={{ from: location.pathname }} replace />;
+    return (
+      <Navigate
+        to="/login"
+        state={{
+          from: location.pathname,
+          ...(requireAuthNotice ? { requireAuthNotice: true } : {}),
+          ...(authNotice ? { authNotice } : {}),
+        }}
+        replace
+      />
+    );
   }
 
   // Đã đăng nhập nhưng không đủ quyền

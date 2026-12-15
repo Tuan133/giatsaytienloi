@@ -94,6 +94,8 @@ const LoginPage = () => {
         navigate('/store-portal', { replace: true });
       } else if (data.user.role === 'SHIPPER') {
         navigate('/shipper-portal', { replace: true });
+      } else if (location.state?.from === '/chat') {
+        navigate('/chat', { replace: true });
       } else {
         navigate('/', { replace: true });
       }
@@ -230,7 +232,7 @@ const LoginPage = () => {
                 marginBottom: 14,
               }}
             >
-              Vui lòng đăng nhập hoặc đăng ký tài khoản để tự động điền thông tin và hoàn tất đặt lịch.
+              {location.state?.authNotice || 'Vui lòng đăng nhập hoặc đăng ký tài khoản để tự động điền thông tin và hoàn tất đặt lịch.'}
             </div>
           )}
 

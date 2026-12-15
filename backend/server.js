@@ -2757,7 +2757,11 @@ const buildIdentityFromUser = (user) => {
   };
 };
 
-const resolveChatIdentity = async (req, rawSessionId = '', { allowSseTicket = false } = {}) => {
+const resolveChatIdentity = async (req, { allowSseTicket = false } = {}) => {
+  if (req.user) {
+    return buildIdentityFromUser(req.user);
+  }
+
   const authHeader = req.headers.authorization || '';
   const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.split(' ')[1] : '';
 
@@ -2768,7 +2772,7 @@ const resolveChatIdentity = async (req, rawSessionId = '', { allowSseTicket = fa
       const built = buildIdentityFromUser(user);
       if (built) return built;
     } catch {
-      /* fallback to SSE ticket / guest session */
+      /* fallback to SSE ticket */
     }
   }
 
@@ -2778,17 +2782,7 @@ const resolveChatIdentity = async (req, rawSessionId = '', { allowSseTicket = fa
     if (built) return built;
   }
 
-  const cleanSid = String(rawSessionId || '').trim().replace(/[^a-zA-Z0-9_-]/g, '');
-  if (!cleanSid || cleanSid.length < 16) return null;
-  return {
-    isAdmin: false,
-    user: null,
-    threadId: `guest_${cleanSid.slice(0, 64)}`,
-    customerId: null,
-    customerName: 'Khách vãng lai',
-    customerEmail: '',
-    customerPhone: '',
-  };
+  return null;
 };
 
 app.post('/api/chat/stream-ticket', protect, (req, res) => {
@@ -2796,10 +2790,13 @@ app.post('/api/chat/stream-ticket', protect, (req, res) => {
   res.json({ success: true, ticket, expiresInMs: 30000 });
 });
 
-app.get('/api/chat/my-thread', async (req, res, next) => {
+app.get('/api/chat/my-thread', protect, async (req, res, next) => {
   try {
-    const identity = await resolveChatIdentity(req, req.query?.sessionId);
-    if (!identity || identity.isAdmin) {
+    const identity = buildIdentityFromUser(req.user);
+    if (!identity) {
+      return res.status(401).json({ success: false, message: 'Vui lòng đăng nhập để sử dụng tính năng nhắn tin!' });
+    }
+    if (identity.isAdmin) {
       return res.json({ success: true, data: { _id: '', messages: [], unreadByCustomer: 0 } });
     }
     const snap = await getDB().collection('support_chats').doc(identity.threadId).get();
@@ -2815,26 +2812,27 @@ app.get('/api/chat/my-thread', async (req, res, next) => {
       });
     }
     const data = snap.data();
-    const safeThread = identity.user
-      ? { _id: snap.id, ...data }
-      : { _id: snap.id, customerName: data.customerName, messages: data.messages || [], unreadByCustomer: Number(data.unreadByCustomer || 0) };
+    const safeThread = { _id: snap.id, ...data };
     res.json({ success: true, data: safeThread });
   } catch (error) {
     next(error);
   }
 });
 
-app.post('/api/chat/send', publicWriteLimiter, async (req, res, next) => {
+app.post('/api/chat/send', protect, publicWriteLimiter, async (req, res, next) => {
   try {
-    const { sessionId, senderName, text } = req.body || {};
+    const { text } = req.body || {};
     const cleanText = String(text || '').trim().slice(0, 1000);
     if (!cleanText) {
       return res.status(400).json({ success: false, message: 'Vui lòng nhập nội dung tin nhắn!' });
     }
 
-    const identity = await resolveChatIdentity(req, sessionId);
-    if (!identity || identity.isAdmin) {
-      return res.status(400).json({ success: false, message: 'Không xác định được phiên trò chuyện!' });
+    const identity = buildIdentityFromUser(req.user);
+    if (!identity) {
+      return res.status(401).json({ success: false, message: 'Vui lòng đăng nhập để nhắn tin!' });
+    }
+    if (identity.isAdmin) {
+      return res.status(403).json({ success: false, message: 'Tài khoản quản trị vui lòng trả lời trong trang Admin!' });
     }
 
     const db = getDB();
@@ -2843,9 +2841,8 @@ app.post('/api/chat/send', publicWriteLimiter, async (req, res, next) => {
     const existing = snap.exists ? snap.data() : {};
     const nowIso = new Date().toISOString();
     const displayName =
-      String(senderName || '').trim().slice(0, 60) ||
-      existing.customerName ||
       identity.customerName ||
+      existing.customerName ||
       'Khách hàng';
 
     const newMsg = {
@@ -2878,10 +2875,13 @@ app.post('/api/chat/send', publicWriteLimiter, async (req, res, next) => {
   }
 });
 
-app.post('/api/chat/read', async (req, res, next) => {
+app.post('/api/chat/read', protect, async (req, res, next) => {
   try {
-    const identity = await resolveChatIdentity(req, req.body?.sessionId);
-    if (!identity || identity.isAdmin) {
+    const identity = buildIdentityFromUser(req.user);
+    if (!identity) {
+      return res.status(401).json({ success: false, message: 'Vui lòng đăng nhập để tiếp tục!' });
+    }
+    if (identity.isAdmin) {
       return res.json({ success: true });
     }
     const docRef = getDB().collection('support_chats').doc(identity.threadId);
@@ -2896,9 +2896,9 @@ app.post('/api/chat/read', async (req, res, next) => {
 });
 
 app.get('/api/chat/stream', async (req, res) => {
-  const identity = await resolveChatIdentity(req, req.query?.sessionId, { allowSseTicket: true });
+  const identity = await resolveChatIdentity(req, { allowSseTicket: true });
   if (!identity) {
-    return res.status(401).json({ success: false, message: 'Thiếu thông tin phiên chat!' });
+    return res.status(401).json({ success: false, message: 'Vui lòng đăng nhập để sử dụng tính năng nhắn tin!' });
   }
 
   res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
