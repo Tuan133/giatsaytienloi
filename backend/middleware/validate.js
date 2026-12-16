@@ -2,10 +2,63 @@ import { z } from 'zod';
 
 // ─── Reusable Zod field primitives ────────────────────────────────────────────
 
+const normalizeVNPhone = (raw) => {
+  let cleaned = String(raw || '').trim().replace(/[\s().-]+/g, '');
+  if (!cleaned) return '';
+
+  if (cleaned.startsWith('+84')) {
+    cleaned = cleaned.slice(3);
+    cleaned = cleaned.startsWith('0') ? cleaned : `0${cleaned}`;
+  } else if (cleaned.startsWith('0084')) {
+    cleaned = cleaned.slice(4);
+    cleaned = cleaned.startsWith('0') ? cleaned : `0${cleaned}`;
+  } else if (/^84(0)?(3|5|7|8|9)\d{8}$/.test(cleaned) || /^84(0)?2\d{9}$/.test(cleaned)) {
+    cleaned = cleaned.replace(/^840?/, '0');
+  } else if (/^(3|5|7|8|9)\d{8}$/.test(cleaned)) {
+    cleaned = `0${cleaned}`;
+  }
+
+  return cleaned;
+};
+
+const isValidNormalizedVNPhone = (normalized) =>
+  /^0(3|5|7|8|9)\d{8}$/.test(normalized) || /^02\d{9}$/.test(normalized);
+
+const PHONE_ERR_MSG =
+  'Số điện thoại không hợp lệ! Vui lòng nhập 9–10 số (VD: 0901234567, +84901234567 hoặc 843511797).';
+
 const phoneVN = z
+  .string({ required_error: 'Số điện thoại là bắt buộc!' })
+  .trim()
+  .transform((val, ctx) => {
+    const normalized = normalizeVNPhone(val);
+    if (!isValidNormalizedVNPhone(normalized)) {
+      ctx.addIssue({
+        code: 'custom',
+        message: PHONE_ERR_MSG,
+      });
+      return z.NEVER;
+    }
+    return normalized;
+  });
+
+const phoneOptionalVN = z
   .string()
   .trim()
-  .regex(/^(0|\+84)(3|5|7|8|9)\d{8}$/, 'Số điện thoại không hợp lệ (ví dụ: 0912345678)');
+  .optional()
+  .default('')
+  .transform((val, ctx) => {
+    if (!val) return '';
+    const normalized = normalizeVNPhone(val);
+    if (!isValidNormalizedVNPhone(normalized)) {
+      ctx.addIssue({
+        code: 'custom',
+        message: PHONE_ERR_MSG,
+      });
+      return z.NEVER;
+    }
+    return normalized;
+  });
 
 const emailField = z
   .string({ required_error: 'Email là bắt buộc!' })
@@ -47,7 +100,7 @@ export const registerSchema = z.object({
     .max(100, 'Họ tên quá dài!'),
   email: emailField,
   password: passwordField,
-  phone: phoneVN.optional().or(z.literal('')),
+  phone: phoneOptionalVN,
   accountType: z.enum(['CUSTOMER', 'STORE', 'SHIPPER']).optional().default('CUSTOMER'),
   storeId: z.string().trim().max(100).optional().default(''),
   storeName: z.string().trim().max(120).optional().default(''),
@@ -202,7 +255,7 @@ export const adminCreateUserSchema = z.object({
   name: z.string({ required_error: 'Họ tên là bắt buộc!' }).trim().min(2).max(100),
   email: emailField,
   password: passwordField,
-  phone: phoneVN.optional().or(z.literal('')),
+  phone: phoneOptionalVN,
   role: z.enum(['CUSTOMER', 'STORE', 'SHIPPER', 'STAFF', 'ADMIN'], {
     required_error: 'Role là bắt buộc!',
     invalid_type_error: "Role không hợp lệ! Chỉ chấp nhận: 'CUSTOMER', 'STORE', 'SHIPPER', 'STAFF', 'ADMIN'",
@@ -232,9 +285,10 @@ export const validate = (schema) => (req, res, next) => {
   const result = schema.safeParse(req.body);
 
   if (!result.success) {
-    // result.error.errors luôn là array khi result.success === false
-    const errors = (result.error?.errors ?? []).map((e) => ({
-      field: e.path.join('.'),
+    // Zod v4 dùng result.error.issues (Zod v3 dùng result.error.errors)
+    const rawIssues = result.error?.issues ?? result.error?.errors ?? [];
+    const errors = rawIssues.map((e) => ({
+      field: Array.isArray(e.path) ? e.path.join('.') : '',
       message: e.message,
     }));
 

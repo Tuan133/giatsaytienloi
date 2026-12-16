@@ -4,6 +4,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
 import { useUserLocation } from '../context/LocationContext';
 import { searchAddressVN, resolvePlaceDetailVN } from '../utils/geocoding';
+import { normalizeVNPhone, isValidVNPhone } from '../utils/phone';
 import { enrichAndSortStoresByDistance, calculateDistanceKm, formatDistance, calculateDistanceShippingFee } from '../data/stores';
 import { submitBookingAPI } from '../services/api';
 import { usePublicStores } from '../hooks/usePublicStores';
@@ -404,6 +405,14 @@ const BookingPage = () => {
       );
       return;
     }
+    if (!isValidVNPhone(form.phone)) {
+      setErrorMessage(
+        lang === 'vi'
+          ? 'Số điện thoại không hợp lệ! Vui lòng nhập số Việt Nam (VD: 0901234567, +84901234567 hoặc 843511797).'
+          : 'Invalid phone number! Please enter a valid Vietnamese phone number.'
+      );
+      return;
+    }
     setLoading(true);
     const chosenExpressRate = typeof chosenStore?.expressFee === 'number' ? chosenStore.expressFee : 30000;
     try {
@@ -445,7 +454,7 @@ const BookingPage = () => {
         firstName: form.firstName,
         lastName: form.lastName,
         email: form.email,
-        phone: form.phone,
+        phone: normalizeVNPhone(form.phone),
         address: typedAddr,
         pickupDate: form.deliverySpeed === 'scheduled' ? form.pickupDate : '',
         pickupTime:

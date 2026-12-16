@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { normalizeVNPhone, isValidVNPhone } from '../utils/phone';
 
 /* ─── Icons ──────────────────────────────────────────────────────────────── */
 const EyeIcon = ({ open }) => (
@@ -91,6 +92,9 @@ const RegisterPage = () => {
 
   const validate = () => {
     if (!form.name.trim())   return 'Vui lòng nhập họ và tên!';
+    if (form.phone.trim() && !isValidVNPhone(form.phone)) {
+      return 'Số điện thoại không hợp lệ! Vui lòng nhập số Việt Nam (VD: 0901234567, +84901234567 hoặc 843511797).';
+    }
     if (!form.email.trim())  return 'Vui lòng nhập email!';
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) return 'Email không hợp lệ!';
     if (form.accountType === 'STORE') {
@@ -115,11 +119,12 @@ const RegisterPage = () => {
     setLoading(true);
     setError('');
     try {
+      const normalizedPhone = form.phone.trim() ? normalizeVNPhone(form.phone) : '';
       const res = await register({
         accountType:  form.accountType,
         name:         form.name.trim(),
         email:        form.email.trim().toLowerCase(),
-        phone:        form.phone.trim(),
+        phone:        normalizedPhone,
         storeName:    form.accountType === 'STORE' ? form.storeName.trim() : '',
         storeAddress: form.accountType === 'STORE' ? form.storeAddress.trim() : '',
         password:     form.password,
@@ -391,7 +396,15 @@ const RegisterPage = () => {
                     value={form.phone}
                     onChange={handleChange}
                     onFocus={() => setFocusField('phone')}
-                    onBlur={() => setFocusField('')}
+                    onBlur={() => {
+                      setFocusField('');
+                      setForm((prev) => {
+                        const raw = prev.phone.trim();
+                        if (!raw || !isValidVNPhone(raw)) return prev;
+                        const norm = normalizeVNPhone(raw);
+                        return norm !== prev.phone ? { ...prev, phone: norm } : prev;
+                      });
+                    }}
                     style={inputStyle('phone')}
                     autoComplete="tel"
                   />

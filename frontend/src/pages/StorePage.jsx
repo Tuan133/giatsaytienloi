@@ -4,6 +4,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
 import { useUserLocation } from '../context/LocationContext';
 import { searchAddressVN, resolvePlaceDetailVN } from '../utils/geocoding';
+import { normalizeVNPhone, isValidVNPhone } from '../utils/phone';
 import { getStoreById, getStoreGallery, enrichAndSortStoresByDistance, calculateDistanceKm, formatDistance, calculateDistanceShippingFee, telHref, zaloHref, mapsHref, mapsEmbed } from '../data/stores';
 import { submitBookingAPI, submitContactAPI, getMyStoreContactThreadAPI, getStoreReviewsAPI, getReviewEligibilityAPI } from '../services/api';
 import { usePublicStores } from '../hooks/usePublicStores';
@@ -748,6 +749,16 @@ const StorePage = () => {
       return;
     }
 
+    if (!isValidVNPhone(booking.phone)) {
+      setResult({
+        type: 'err',
+        text: isVi
+          ? 'Số điện thoại không hợp lệ! Vui lòng nhập số Việt Nam (VD: 0901234567, +84901234567 hoặc 843511797).'
+          : 'Invalid phone number! Please enter a valid Vietnamese phone number.',
+      });
+      return;
+    }
+
     setLoading(true);
     setResult(null);
     const isExpress = booking.timeMode === 'express';
@@ -799,7 +810,7 @@ const StorePage = () => {
         firstName: booking.firstName.trim(),
         lastName: booking.lastName.trim(),
         email: booking.email.trim(),
-        phone: booking.phone.trim(),
+        phone: normalizeVNPhone(booking.phone),
         address: typedAddr,
         pickupDate: booking.pickupDate,
         pickupTime: computedPickupTime,
@@ -843,6 +854,16 @@ const StorePage = () => {
         text: isVi
           ? 'Chi nhánh này hiện đang tạm nghỉ nhận đơn trực tuyến, vui lòng chọn chi nhánh khác!'
           : 'This branch is temporarily closed for online bookings, please choose another branch!',
+      });
+      return;
+    }
+
+    if (!isValidVNPhone(booking.phone)) {
+      setResult({
+        type: 'err',
+        text: isVi
+          ? 'Số điện thoại không hợp lệ! Vui lòng nhập số Việt Nam (VD: 0901234567, +84901234567 hoặc 843511797).'
+          : 'Invalid phone number! Please enter a valid Vietnamese phone number.',
       });
       return;
     }
@@ -1160,7 +1181,7 @@ const StorePage = () => {
                 <div className="sp-row">
                   <div>
                     <label className="sp-label">{isVi ? 'Số điện thoại *' : 'Phone *'}</label>
-                    <input type="tel" name="phone" value={booking.phone} onChange={onBookingChange} required pattern="^(0|\+84)(3|5|7|8|9)\d{8}$" placeholder="0912345678" />
+                    <input type="tel" name="phone" value={booking.phone} onChange={onBookingChange} required placeholder="0912 345 678" />
                   </div>
                   <div>
                     <label className="sp-label">Email *</label>
