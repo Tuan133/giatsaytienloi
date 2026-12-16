@@ -1,13 +1,11 @@
-import { useState, useEffect, lazy, Suspense } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useUserLocation } from '../context/LocationContext';
 import { searchAddressVN, resolvePlaceDetailVN } from '../utils/geocoding';
 import { compressImageFile } from '../utils/imageCompress';
 import { updateProfileAPI, changePasswordAPI } from '../services/api';
-import { IconCrosshair, IconMap, IconPin, IconSpinner, IconAlert, IconPhone, IconUser, IconLock, IconCamera } from '../components/AppIcons';
+import { IconCrosshair, IconPin, IconSpinner, IconAlert, IconPhone, IconUser, IconLock, IconCamera } from '../components/AppIcons';
 import './ProfilePage.css';
-
-const MapPickerModal = lazy(() => import('../components/MapPickerModal'));
 
 const buildFormFromUser = (u) => ({
   name: u?.name || '',
@@ -26,9 +24,7 @@ const OrderHistoryPage = () => {
     locWarning,
     detectCurrentLocation,
     setLocationFromAddress,
-    setLocationFromMap,
   } = useUserLocation();
-  const [mapOpen, setMapOpen] = useState(false);
 
   const [tab, setTab] = useState('info'); // 'info' | 'password'
   const [profileForm, setProfileForm] = useState(() => buildFormFromUser(user));
@@ -342,15 +338,6 @@ const OrderHistoryPage = () => {
                         </>
                       )}
                     </button>
-                    <button
-                      type="button"
-                      className="cp-gps-btn"
-                      onClick={() => setMapOpen(true)}
-                      style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
-                    >
-                      <IconMap size={13} />
-                      <span>Bản đồ</span>
-                    </button>
                   </div>
                 </div>
                 <div className="auth-input-wrapper">
@@ -492,22 +479,6 @@ const OrderHistoryPage = () => {
           )}
         </div>
       </div>
-      {mapOpen && (
-        <Suspense fallback={null}>
-          <MapPickerModal
-            open={mapOpen}
-            onClose={() => setMapOpen(false)}
-            initialLat={userLocation && !userLocation.isLowAccuracy ? userLocation.lat : undefined}
-            initialLng={userLocation && !userLocation.isLowAccuracy ? userLocation.lng : undefined}
-            initialAddress={profileForm.address || ''}
-            isVi
-            onConfirm={({ lat, lng, address }) => {
-              setLocationFromMap({ lat, lng, address });
-              setProfileForm((p) => ({ ...p, address }));
-            }}
-          />
-        </Suspense>
-      )}
     </main>
   );
 };

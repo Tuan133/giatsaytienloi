@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, lazy, Suspense } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
@@ -11,7 +11,6 @@ import PaymentQRPanel from '../components/PaymentQRPanel';
 import {
   IconPin,
   IconCrosshair,
-  IconMap,
   IconAlert,
   IconSpinner,
   IconBottle,
@@ -28,8 +27,6 @@ import {
   IconClock,
 } from '../components/AppIcons';
 
-const MapPickerModal = lazy(() => import('../components/MapPickerModal'));
-
 const BookingPage = () => {
   const location = useLocation();
   const branchFromState = location.state?.selectedBranch;
@@ -42,14 +39,12 @@ const BookingPage = () => {
     locWarning,
     detectCurrentLocation,
     setLocationFromAddress,
-    setLocationFromMap,
   } = useUserLocation();
   const usableUserLocation = userLocation && !userLocation.isLowAccuracy ? userLocation : null;
   const userEditedAddressRef = useRef(false);
   const autoLocateStepRef = useRef(false);
   const [addrSuggestions, setAddrSuggestions] = useState([]);
   const [showAddrSuggestions, setShowAddrSuggestions] = useState(false);
-  const [mapOpen, setMapOpen] = useState(false);
   const stores = usePublicStores();
   const [selectedStoreId, setSelectedStoreId] = useState('');
   const [step, setStep] = useState(0);
@@ -733,26 +728,6 @@ const BookingPage = () => {
                           </>
                         )}
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => setMapOpen(true)}
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 5,
-                          padding: '5px 11px',
-                          borderRadius: 999,
-                          border: '1px solid #cbd5e1',
-                          background: '#ffffff',
-                          color: '#0f2929',
-                          fontSize: 12,
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                        }}
-                      >
-                        <IconMap size={13} style={{ color: '#069494' }} />
-                        <span>{lang === 'vi' ? 'Bản đồ' : 'Map'}</span>
-                      </button>
                     </div>
                   </div>
                   <div style={{ position: 'relative' }}>
@@ -1214,24 +1189,6 @@ const BookingPage = () => {
           </div>
         )}
       </div>
-      {mapOpen && (
-        <Suspense fallback={null}>
-          <MapPickerModal
-            open={mapOpen}
-            onClose={() => setMapOpen(false)}
-            initialLat={usableUserLocation?.lat ?? activeStore?.lat}
-            initialLng={usableUserLocation?.lng ?? activeStore?.lng}
-            initialAddress={form.address || ''}
-            stores={stores}
-            isVi={lang === 'vi'}
-            onConfirm={({ lat, lng, address }) => {
-              userEditedAddressRef.current = true;
-              setLocationFromMap({ lat, lng, address });
-              setForm((f) => ({ ...f, address }));
-            }}
-          />
-        </Suspense>
-      )}
     </main>
   );
 };

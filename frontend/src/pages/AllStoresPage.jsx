@@ -1,14 +1,12 @@
-import { useState, useMemo, lazy, Suspense } from 'react';
+import { useState, useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
 import { useUserLocation } from '../context/LocationContext';
 import { enrichAndSortStoresByDistance, formatDistance } from '../data/stores';
 import { SERVICE_FILTERS, storeSupportsService } from '../data/serviceFilters';
 import { usePublicStores } from '../hooks/usePublicStores';
-import { IconMap, IconPin, IconAlert } from '../components/AppIcons';
+import { IconPin, IconAlert } from '../components/AppIcons';
 import './AllStoresPage.css';
-
-const MapPickerModal = lazy(() => import('../components/MapPickerModal'));
 
 const AllStoresPage = () => {
   const navigate = useNavigate();
@@ -19,7 +17,6 @@ const AllStoresPage = () => {
     locError,
     locWarning,
     detectCurrentLocation,
-    setLocationFromMap,
   } = useUserLocation();
   const isVi = lang !== 'en';
 
@@ -27,7 +24,6 @@ const AllStoresPage = () => {
   const [search, setSearch] = useState('');
   const [selectedService, setSelectedService] = useState('ALL');
   const [sortBy, setSortBy] = useState('AUTO'); // 'AUTO' | 'NEAREST' | 'RATING'
-  const [mapOpen, setMapOpen] = useState(false);
 
   const usableLocation = userLocation && !userLocation.isLowAccuracy ? userLocation : null;
 
@@ -178,14 +174,6 @@ const AllStoresPage = () => {
               </button>
               <button
                 type="button"
-                className="asp-pill sm"
-                onClick={() => setMapOpen(true)}
-              >
-                <IconMap size={14} style={{ color: '#069494' }} />
-                <span>{isVi ? 'Chọn trên bản đồ' : 'Pick on map'}</span>
-              </button>
-              <button
-                type="button"
                 className={`asp-pill sm${effectiveSort === 'RATING' ? ' active' : ''}`}
                 onClick={() => setSortBy('RATING')}
               >
@@ -219,22 +207,6 @@ const AllStoresPage = () => {
                 <IconPin size={15} style={{ color: '#069494' }} />
                 <span>{isVi ? 'Vị trí hiện tại' : 'Location'}: <strong>{usableLocation.address}</strong></span>
               </span>
-              <button
-                type="button"
-                onClick={() => setMapOpen(true)}
-                style={{
-                  border: 'none',
-                  background: '#ccfbf1',
-                  color: '#046e6e',
-                  padding: '4px 10px',
-                  borderRadius: 999,
-                  fontSize: '0.78rem',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                }}
-              >
-                {isVi ? 'Đổi vị trí' : 'Change'}
-              </button>
             </div>
           )}
 
@@ -364,17 +336,6 @@ const AllStoresPage = () => {
           </div>
         )}
       </div>
-      {mapOpen && (
-        <Suspense fallback={null}>
-          <MapPickerModal
-            open={mapOpen}
-            onClose={() => setMapOpen(false)}
-            stores={stores}
-            isVi={isVi}
-            onConfirm={({ lat, lng, address }) => setLocationFromMap({ lat, lng, address })}
-          />
-        </Suspense>
-      )}
     </main>
   );
 };

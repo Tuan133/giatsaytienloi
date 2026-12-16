@@ -1,13 +1,11 @@
-import { useMemo, useState, lazy, Suspense } from 'react';
+import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
 import { useUserLocation } from '../context/LocationContext';
 import { enrichAndSortStoresByDistance, formatDistance } from '../data/stores';
 import { usePublicStores } from '../hooks/usePublicStores';
-import { IconMap, IconPin, IconAlert } from './AppIcons';
+import { IconPin, IconAlert } from './AppIcons';
 import './BranchSelector.css';
-
-const MapPickerModal = lazy(() => import('./MapPickerModal'));
 
 const BranchSelector = () => {
   const navigate = useNavigate();
@@ -20,10 +18,8 @@ const BranchSelector = () => {
     locError,
     locWarning,
     detectCurrentLocation,
-    setLocationFromMap,
   } = useUserLocation();
   const stores = usePublicStores();
-  const [mapOpen, setMapOpen] = useState(false);
 
   const usableLocation = userLocation && !userLocation.isLowAccuracy ? userLocation : null;
 
@@ -83,14 +79,6 @@ const BranchSelector = () => {
             <button
               type="button"
               className="branch-view-all-btn"
-              onClick={() => setMapOpen(true)}
-            >
-              <IconMap size={15} style={{ color: '#069494' }} />
-              <span>{isVi ? 'Chọn trên bản đồ' : 'Pick on map'}</span>
-            </button>
-            <button
-              type="button"
-              className="branch-view-all-btn"
               onClick={() => navigate('/stores')}
             >
               <span>{viewAllLabel}</span>
@@ -130,22 +118,6 @@ const BranchSelector = () => {
                 </span>
               )}
             </span>
-            <button
-              type="button"
-              onClick={() => setMapOpen(true)}
-              style={{
-                border: 'none',
-                background: '#ccfbf1',
-                color: '#046e6e',
-                padding: '4px 10px',
-                borderRadius: 999,
-                fontSize: '0.78rem',
-                fontWeight: 700,
-                cursor: 'pointer',
-              }}
-            >
-              {isVi ? 'Đổi vị trí' : 'Change'}
-            </button>
           </div>
         )}
 
@@ -241,17 +213,6 @@ const BranchSelector = () => {
           })}
         </div>
       </div>
-      {mapOpen && (
-        <Suspense fallback={null}>
-          <MapPickerModal
-            open={mapOpen}
-            onClose={() => setMapOpen(false)}
-            stores={stores}
-            isVi={isVi}
-            onConfirm={({ lat, lng, address }) => setLocationFromMap({ lat, lng, address })}
-          />
-        </Suspense>
-      )}
     </section>
   );
 };
