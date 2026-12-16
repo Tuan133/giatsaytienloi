@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { getMyOrdersAPI, trackOrderAPI } from '../services/api';
 import StoreReviewBox from '../components/StoreReviewBox';
-import { IconAlert, IconCheckCircle, IconSpinner, IconCard, IconScooter, IconPhone } from '../components/AppIcons';
+import { IconAlert, IconCheckCircle, IconSpinner, IconCard, IconScooter, IconPhone, IconScale, IconStore, IconClock } from '../components/AppIcons';
 import './TrackOrderPage.css';
 
 const formatVNDate = (iso) => {
@@ -158,7 +158,7 @@ export default function TrackOrderPage() {
               );
               if (matched) return matched._id;
             }
-            return finalList.some((o) => o._id === prev) ? prev : finalList[0]?._id || '';
+            return prev && finalList.some((o) => o._id === prev) ? prev : '';
           });
         } else if (codeFromUrl) {
           const trackedRes = await trackOrderAPI(codeFromUrl);
@@ -233,9 +233,9 @@ export default function TrackOrderPage() {
   }, [allOrders, stageFilter]);
 
   const currentOrder = useMemo(() => {
-    if (visibleOrders.length === 0) return null;
-    return visibleOrders.find((o) => o._id === selectedId) || visibleOrders[0];
-  }, [visibleOrders, selectedId]);
+    if (!selectedId) return null;
+    return allOrders.find((o) => o._id === selectedId) || null;
+  }, [allOrders, selectedId]);
 
   const currentStageIdx = currentOrder
     ? ORDER_STAGES.findIndex((s) => s.key === currentOrder.status)
@@ -291,7 +291,10 @@ export default function TrackOrderPage() {
                 role="tab"
                 aria-selected={stageFilter === 'ALL'}
                 className={`cto-stage-tab${stageFilter === 'ALL' ? ' is-active' : ''}`}
-                onClick={() => setStageFilter('ALL')}
+                onClick={() => {
+                  setStageFilter('ALL');
+                  setSelectedId('');
+                }}
               >
                 <span>Tất cả</span>
                 <span className="cto-tab-badge">{stageCounts.ALL}</span>
@@ -307,7 +310,10 @@ export default function TrackOrderPage() {
                     role="tab"
                     aria-selected={isActive}
                     className={`cto-stage-tab${isActive ? ' is-active' : ''}`}
-                    onClick={() => setStageFilter(stage.key)}
+                    onClick={() => {
+                      setStageFilter(stage.key);
+                      setSelectedId('');
+                    }}
                   >
                     {stage.icon}
                     <span>{stage.tabLabel}</span>
@@ -397,35 +403,88 @@ export default function TrackOrderPage() {
               Xem tất cả đơn ({allOrders.length})
             </button>
           </div>
+        ) : !currentOrder ? (
+          <>
+            {/* ─── 2. DANH SÁCH ĐƠN HÀNG GỌN GÀNG (NHẤN VÀO MỚI MỞ CHI TIẾT) ─── */}
+            <div className="cto-orders-grid" aria-label="Danh sách đơn hàng của bạn">
+              {visibleOrders.map((o) => {
+                const st = STAGE_MAP[o.status] || ORDER_STAGES[0];
+                const total = Number(o.totalAmount || o.shippingFee || 0);
+                const isPaid = o.paymentStatus === 'PAID';
+                return (
+                  <button
+                    key={o._id}
+                    type="button"
+                    className="cto-order-list-card"
+                    onClick={() => {
+                      setSelectedId(o._id);
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                  >
+                    <div className="cto-olc-top">
+                      <div className="cto-olc-title-wrap">
+                        <strong className="cto-olc-service">{o.serviceType}</strong>
+                        <span className="cto-code-tag">{o.orderCode}</span>
+                      </div>
+                      <span
+                        className={`cto-olc-status ${
+                          o.status === 'COMPLETED'
+                            ? 'is-done'
+                            : o.status === 'PENDING'
+                            ? 'is-pending'
+                            : 'is-active'
+                        }`}
+                      >
+                        {st.tabLabel}
+                      </span>
+                    </div>
+
+                    <div className="cto-olc-meta">
+                      <span>
+                        <IconStore size={13} /> {o.storeName || 'giatsaytienloi'}
+                      </span>
+                      <span>
+                        <IconClock size={13} />{' '}
+                        {new Date(o.createdAt).toLocaleDateString('vi-VN', {
+                          day: '2-digit',
+                          month: '2-digit',
+                          year: 'numeric',
+                        })}
+                      </span>
+                    </div>
+
+                    <div className="cto-olc-bottom">
+                      <div className="cto-olc-price">
+                        <strong>{total > 0 ? `${total.toLocaleString('vi-VN')}₫` : 'Miễn phí'}</strong>
+                        <span className={isPaid ? 'is-paid' : 'is-unpaid'}>
+                          {isPaid ? 'Đã thanh toán' : 'Chưa TT QR'}
+                        </span>
+                      </div>
+                      <span className="cto-olc-action">Xem chi tiết →</span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </>
         ) : (
           <>
-            {/* ─── 2. CHỌN ĐƠN (KHI CÓ TỪ 2 ĐƠN TRỞ LÊN — HIỆN RÕ DỊCH VỤ & TIỆM) ─── */}
-            {visibleOrders.length > 1 && (
-              <div className="cto-order-picker" aria-label="Danh sách đơn của bạn">
-                {visibleOrders.map((o) => {
-                  const st = STAGE_MAP[o.status] || ORDER_STAGES[0];
-                  const isSel = o._id === currentOrder?._id;
-                  return (
-                    <button
-                      key={o._id}
-                      type="button"
-                      className={`cto-picker-card${isSel ? ' is-selected' : ''}`}
-                      onClick={() => setSelectedId(o._id)}
-                    >
-                      <div className="cto-picker-info">
-                        <strong>{o.serviceType}</strong>
-                        <small>
-                          {o.orderCode} • {o.storeName || 'giatsaytienloi'}
-                        </small>
-                      </div>
-                      <span className="cto-picker-pill">{st.tabLabel}</span>
-                    </button>
-                  );
-                })}
+            {isAuthenticated && (
+              <div className="cto-detail-topbar">
+                <button
+                  type="button"
+                  className="cto-back-list-btn"
+                  onClick={() => {
+                    setSelectedId('');
+                    if (codeFromUrl) setSearchParams({});
+                  }}
+                >
+                  ← Quay lại danh sách đơn hàng ({visibleOrders.length})
+                </button>
               </div>
             )}
 
-            {/* ─── 3. THẺ ĐƠN HÀNG CHÍNH ─── */}
+            {/* ─── 3. THẺ CHI TIẾT ĐƠN HÀNG ─── */}
             {currentOrder && currentStageMeta && (
               <article className="cto-card">
                 {/* Khối A: Tên dịch vụ + 3 thông tin quan trọng nhất thấy ngay lập tức */}
@@ -451,8 +510,8 @@ export default function TrackOrderPage() {
                           </span>
                         )}
                         {currentOrder.estimatedWeight && (
-                          <span style={{ color: '#046e6e', fontWeight: 700 }}>
-                            • ⚖️ {currentOrder.estimatedWeight}
+                          <span style={{ color: '#046e6e', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                            • <IconScale size={13} /> {currentOrder.estimatedWeight}
                           </span>
                         )}
                       </div>
