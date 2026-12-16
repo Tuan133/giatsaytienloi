@@ -264,6 +264,20 @@ export const IconPhone = ({ size = 15, className = '', style }) => (
   </svg>
 );
 
+export const IconMail = ({ size = 15, className = '', style }) => (
+  <svg {...svgProps(size, className, style)}>
+    <rect x="3" y="5" width="18" height="14" rx="2.5" fill="currentColor" fillOpacity="0.12" />
+    <path d="M3.8 6.5L12 12.5l8.2-6" />
+  </svg>
+);
+
+export const IconEdit = ({ size = 15, className = '', style }) => (
+  <svg {...svgProps(size, className, style)}>
+    <path d="M12 20h9" />
+    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" fill="currentColor" fillOpacity="0.14" />
+  </svg>
+);
+
 export const IconUser = ({ size = 16, className = '', style }) => (
   <svg {...svgProps(size, className, style)}>
     <circle cx="12" cy="8" r="4" fill="currentColor" fillOpacity="0.14" />

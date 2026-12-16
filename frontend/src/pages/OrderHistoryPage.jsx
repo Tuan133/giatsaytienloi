@@ -4,7 +4,7 @@ import { useUserLocation } from '../context/LocationContext';
 import { searchAddressVN, resolvePlaceDetailVN } from '../utils/geocoding';
 import { compressImageFile } from '../utils/imageCompress';
 import { updateProfileAPI, changePasswordAPI } from '../services/api';
-import { IconCrosshair, IconMap, IconPin, IconSpinner, IconAlert } from '../components/AppIcons';
+import { IconCrosshair, IconMap, IconPin, IconSpinner, IconAlert, IconPhone, IconUser, IconLock, IconCamera } from '../components/AppIcons';
 import './ProfilePage.css';
 
 const MapPickerModal = lazy(() => import('../components/MapPickerModal'));
@@ -153,8 +153,16 @@ const OrderHistoryPage = () => {
               <span className="sidebar-role-badge">{user?.role}</span>
               {(profileForm.phone || profileForm.address) && (
                 <div className="cp-sidebar-meta">
-                  {profileForm.phone && <span>📞 {profileForm.phone}</span>}
-                  {profileForm.address && <span>📍 {profileForm.address}</span>}
+                  {profileForm.phone && (
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                      <IconPhone size={13} /> {profileForm.phone}
+                    </span>
+                  )}
+                  {profileForm.address && (
+                    <span style={{ display: 'inline-flex', alignItems: 'flex-start', gap: 5 }}>
+                      <IconPin size={13} style={{ marginTop: 2 }} /> <span>{profileForm.address}</span>
+                    </span>
+                  )}
                 </div>
               )}
             </div>
@@ -190,8 +198,9 @@ const OrderHistoryPage = () => {
               aria-selected={tab === 'info'}
               className={`cp-tab-btn${tab === 'info' ? ' active' : ''}`}
               onClick={() => setTab('info')}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
             >
-              👤 Thông tin cá nhân
+              <IconUser size={15} /> Thông tin cá nhân
             </button>
             <button
               type="button"
@@ -199,8 +208,9 @@ const OrderHistoryPage = () => {
               aria-selected={tab === 'password'}
               className={`cp-tab-btn${tab === 'password' ? ' active' : ''}`}
               onClick={() => setTab('password')}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
             >
-              🔒 Đổi mật khẩu
+              <IconLock size={15} /> Đổi mật khẩu
             </button>
           </div>
 
@@ -227,9 +237,9 @@ const OrderHistoryPage = () => {
                     Chọn ảnh JPG/PNG từ thiết bị, hệ thống tự nén gọn và đồng bộ lên tài khoản của bạn.
                   </span>
                   <div className="cp-avatar-btns">
-                    <label className="cp-btn-upload">
+                    <label className="cp-btn-upload" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                       <input type="file" accept="image/*" hidden onChange={handleAvatarChange} />
-                      📷 Tải ảnh lên
+                      <IconCamera size={14} /> Tải ảnh lên
                     </label>
                     {profileForm.avatar && (
                       <button

@@ -14,6 +14,7 @@ import {
   replyContactAPI,
   changePasswordAPI,
 } from '../services/api';
+import { IconPin, IconPhone, IconClock, IconEdit, IconStore, IconChat, IconLock } from '../components/AppIcons';
 import './StorePortalPage.css';
 
 const MapPickerModal = lazy(() => import('../components/MapPickerModal'));
@@ -487,9 +488,19 @@ const StorePortalPage = () => {
               <span className="spp-eyebrow">CỬA HÀNG CỦA BẠN • MÃ {user?.storeId || 'STORE'}</span>
               <h1 className="spp-hero-title">{storeForm.storeName || stats?.store?.storeName || user?.name}</h1>
               <div className="spp-hero-meta">
-                <span>📍 {storeForm.storeAddress || 'Chưa cập nhật địa chỉ'}</span>
-                {storeForm.phone && <span>📞 {storeForm.phone}</span>}
-                {storeForm.storeHours && <span>🕒 {storeForm.storeHours}</span>}
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                  <IconPin size={14} /> {storeForm.storeAddress || 'Chưa cập nhật địa chỉ'}
+                </span>
+                {storeForm.phone && (
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                    <IconPhone size={14} /> {storeForm.phone}
+                  </span>
+                )}
+                {storeForm.storeHours && (
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                    <IconClock size={14} /> {storeForm.storeHours}
+                  </span>
+                )}
               </div>
             </div>
           </div>
@@ -499,8 +510,9 @@ const StorePortalPage = () => {
               type="button"
               className="spp-hero-btn primary"
               onClick={() => setTab('settings')}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
             >
-              ✏️ Chỉnh sửa cửa hàng & ảnh
+              <IconEdit size={14} /> Chỉnh sửa cửa hàng & ảnh
             </button>
             <button type="button" className="spp-hero-btn" onClick={loadData}>
               ↻ Làm mới dữ liệu
@@ -544,7 +556,9 @@ const StorePortalPage = () => {
             className={`spp-tab-btn ${tab === 'settings' ? 'active' : ''}`}
             onClick={() => setTab('settings')}
           >
-            <span>🏪 Thông tin & Ảnh cửa hàng</span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <IconStore size={15} /> Thông tin & Ảnh cửa hàng
+            </span>
           </button>
 
           <button
@@ -552,7 +566,9 @@ const StorePortalPage = () => {
             className={`spp-tab-btn ${tab === 'contacts' ? 'active' : ''}`}
             onClick={() => setTab('contacts')}
           >
-            <span>💬 Liên hệ khách hàng</span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <IconChat size={15} /> Liên hệ khách hàng
+            </span>
             <span className="spp-tab-count">{contacts.length}</span>
           </button>
 
@@ -561,7 +577,9 @@ const StorePortalPage = () => {
             className={`spp-tab-btn ${tab === 'account' ? 'active' : ''}`}
             onClick={() => setTab('account')}
           >
-            <span>🔐 Tài khoản & Bảo mật</span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <IconLock size={15} /> Tài khoản & Bảo mật
+            </span>
           </button>
         </nav>
 

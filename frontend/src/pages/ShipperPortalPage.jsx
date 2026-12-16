@@ -25,6 +25,7 @@ import {
   IconPin,
   IconMap,
   IconCamera,
+  IconMail,
 } from '../components/AppIcons';
 import './ShipperPortalPage.css';
 
@@ -317,16 +318,24 @@ export default function ShipperPortalPage() {
                   padding: '2px 0',
                 }}
               >
-                {savingAvatar ? '...' : '📷'}
+                {savingAvatar ? '...' : <IconCamera size={12} />}
               </span>
             </label>
             <div>
               <div className="shp-eyebrow">Cổng Giao Nhận Shipper • Toàn Hệ Thống</div>
               <h1 className="shp-title">Xin chào, {user?.name || 'Shipper giatsaytienloi'}</h1>
               <div className="shp-meta">
-                <span>📧 {user?.email}</span>
-                {user?.phone && <span>📞 {user.phone}</span>}
-                <span>🛵 Đơn khách đặt chuyển thẳng tới bạn ngay lập tức • Tự làm mới mỗi 8s</span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                  <IconMail size={14} /> {user?.email}
+                </span>
+                {user?.phone && (
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                    <IconPhone size={14} /> {user.phone}
+                  </span>
+                )}
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                  <IconScooter size={15} /> Đơn khách đặt chuyển thẳng tới bạn ngay lập tức • Tự làm mới mỗi 8s
+                </span>
               </div>
             </div>
           </div>
@@ -400,7 +409,7 @@ export default function ShipperPortalPage() {
             <input
               type="text"
               className="shp-input"
-              placeholder="🔍 Tìm mã đơn, tên khách, SĐT, địa chỉ, cửa hàng..."
+              placeholder="Tìm mã đơn, tên khách, SĐT, địa chỉ, cửa hàng..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
