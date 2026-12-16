@@ -1667,11 +1667,19 @@ app.put('/api/bookings/:id/photos', protect, authorize('ADMIN', 'STAFF', 'SHIPPE
     if (!isOwnedByStore(existing, req.user)) {
       return res.status(403).json({ success: false, message: 'Bạn không có quyền cập nhật ảnh đơn hàng của chi nhánh khác!' });
     }
-    if (!isOwnedOrClaimableByShipper(existing, req.user)) {
-      return res.status(403).json({
-        success: false,
-        message: `Đơn hàng này đang do ${formatShipperLabel(existing.shipperName)} phụ trách!`,
-      });
+    if (req.user.role === 'SHIPPER') {
+      if (!existing.shipperId) {
+        return res.status(400).json({
+          success: false,
+          message: 'Vui lòng nhấn "Nhận đơn này" trước khi tải ảnh xác nhận!',
+        });
+      }
+      if (existing.shipperId !== req.user._id) {
+        return res.status(403).json({
+          success: false,
+          message: `Đơn hàng này đang do ${formatShipperLabel(existing.shipperName)} phụ trách!`,
+        });
+      }
     }
 
     const sLabel = formatShipperLabel(req.user.name);

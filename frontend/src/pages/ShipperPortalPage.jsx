@@ -24,6 +24,7 @@ import {
   IconScooter,
   IconPin,
   IconMap,
+  IconCamera,
 } from '../components/AppIcons';
 import './ShipperPortalPage.css';
 
@@ -436,8 +437,7 @@ export default function ShipperPortalPage() {
               {filtered.map((b) => {
                 const st = STATUS_MAP[b.status] || STATUS_MAP.PENDING;
                 const isMine = b.shipperId === user?.id;
-                const isOtherShipper = Boolean(b.shipperId) && !isMine;
-                const canEditPhotos = !isOtherShipper && b.status !== 'COMPLETED';
+                const canEditPhotos = isMine && b.status !== 'COMPLETED';
                 const busy = busyId === b._id;
                 const storeInfo = resolveStoreDetails(b);
                 const hasCustomerGps =
@@ -610,15 +610,17 @@ export default function ShipperPortalPage() {
                       </div>
                     </div>
 
-                    {/* 2 Ô CHỤP / UP ẢNH SHIPPER NHẬN HÀNG & GIAO ĐẾN TIỆM */}
-                    {b.status !== 'CANCELLED' && (
+                    {/* 2 Ô CHỤP / UP ẢNH SHIPPER NHẬN HÀNG & GIAO ĐẾN TIỆM (CHỈ HIỆN SAU KHI SHIPPER NHẬN ĐƠN) */}
+                    {isMine && b.status !== 'CANCELLED' && (
                       <div className="shp-photos">
                         {[
-                          { field: 'pickupPhoto', label: '📷 Ảnh shipper nhận hàng' },
-                          { field: 'storeArrivalPhoto', label: '🏪 Ảnh giao đến tiệm' },
-                        ].map(({ field, label }) => (
+                          { field: 'pickupPhoto', label: 'Ảnh shipper nhận hàng', Icon: IconCamera },
+                          { field: 'storeArrivalPhoto', label: 'Ảnh giao đến tiệm', Icon: IconStore },
+                        ].map(({ field, label, Icon }) => (
                           <div key={field} className="shp-photo-box">
-                            <span className="shp-photo-label">{label}</span>
+                            <span className="shp-photo-label" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                              <Icon size={14} style={{ color: '#069494' }} /> {label}
+                            </span>
                             {b[field] ? (
                               <div className="shp-preview">
                                 <a href={b[field]} target="_blank" rel="noopener noreferrer">
@@ -634,16 +636,12 @@ export default function ShipperPortalPage() {
                                   </button>
                                 )}
                               </div>
-                            ) : isOtherShipper ? (
-                              <div className="shp-upload-zone" style={{ opacity: 0.55, cursor: 'not-allowed' }}>
-                                Đang do {b.shipperName} phụ trách
-                              </div>
                             ) : b.status === 'COMPLETED' ? (
                               <div className="shp-upload-zone" style={{ opacity: 0.65, cursor: 'default' }}>
                                 Đơn đã hoàn thành
                               </div>
                             ) : (
-                              <label className="shp-upload-zone">
+                              <label className="shp-upload-zone" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
                                 <input
                                   type="file"
                                   accept="image/*"
@@ -655,7 +653,13 @@ export default function ShipperPortalPage() {
                                     handleUploadPhoto(b, field, f);
                                   }}
                                 />
-                                {busy ? '⏳ Đang tải ảnh...' : 'Chụp / Tải ảnh lên'}
+                                {busy ? (
+                                  <>
+                                    <IconSpinner size={14} /> Đang tải ảnh...
+                                  </>
+                                ) : (
+                                  'Chụp / Tải ảnh lên'
+                                )}
                               </label>
                             )}
                           </div>
