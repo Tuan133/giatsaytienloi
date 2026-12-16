@@ -85,21 +85,6 @@ const Footer = () => {
             </ul>
           </div>
 
-          {/* Services */}
-          <div className="footer-col">
-            <h4>{t.footer.services}</h4>
-            <ul>
-              {[
-                t.header.domestic,
-                t.header.ironing,
-                t.header.dryCleaning,
-                t.header.commercial,
-              ].map(s => (
-                <li key={s}><Link to="/services">{s}</Link></li>
-              ))}
-            </ul>
-          </div>
-
           {/* Service Areas */}
           <div className="footer-col">
             <h4>{t.footer.laundryStates}</h4>

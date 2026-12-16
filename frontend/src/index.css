@@ -3204,7 +3204,7 @@ select {
 
 .footer-grid {
   display: grid;
-  grid-template-columns: 255px 1fr 1.2fr 1.2fr 1.3fr;
+  grid-template-columns: 260px 1fr 1.2fr 1.3fr;
   gap: 36px;
   margin-bottom: 50px;
   align-items: start;
@@ -4822,7 +4822,7 @@ select {
 /* ===== RESPONSIVE ===== */
 @media (max-width: 1399px) {
   .footer-grid {
-    grid-template-columns: 200px 1fr 1.15fr 1.15fr 1.25fr;
+    grid-template-columns: 210px 1fr 1.15fr 1.25fr;
     gap: 28px;
   }
 }
