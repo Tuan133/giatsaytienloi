@@ -1,5 +1,6 @@
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { IconBan } from './AppIcons';
 
 /**
  * PrivateRoute - Bảo vệ route, yêu cầu đăng nhập
@@ -53,7 +54,21 @@ const PrivateRoute = ({ children, roles = [], requireAuthNotice = false, authNot
   if (roles.length > 0 && !roles.includes(user?.role)) {
     return (
       <main style={{ padding: '120px 24px', textAlign: 'center', minHeight: '60vh' }}>
-        <div style={{ fontSize: 56, marginBottom: 16 }}>🚫</div>
+        <div
+          style={{
+            width: 80,
+            height: 80,
+            margin: '0 auto 18px',
+            borderRadius: '50%',
+            background: '#fee2e2',
+            color: '#dc2626',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <IconBan size={38} />
+        </div>
         <h1 style={{ color: 'var(--primary)', fontSize: '1.8rem', marginBottom: 12 }}>Không Có Quyền Truy Cập</h1>
         <p style={{ color: 'var(--text-gray)', marginBottom: 28 }}>
           Tài khoản của bạn không có quyền truy cập trang này.

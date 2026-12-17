@@ -208,8 +208,8 @@ export default function ShipperPortalPage() {
       showNotice(
         'ok',
         field === 'pickupPhoto'
-          ? '📸 Đã tải ảnh nhận hàng & thông báo cho khách hàng!'
-          : '🏪 Đã tải ảnh đưa hàng đến tiệm & thông báo cho khách hàng!'
+          ? 'Đã tải ảnh nhận hàng & thông báo cho khách hàng!'
+          : 'Đã tải ảnh đưa hàng đến tiệm & thông báo cho khách hàng!'
       );
       await loadBookings();
     } catch (err) {
@@ -252,7 +252,7 @@ export default function ShipperPortalPage() {
       const dataUrl = await compressImageFile(file, 320, 0.78);
       const res = await updateProfileAPI({ avatar: dataUrl });
       if (res?.data) updateUser(res.data);
-      showNotice('ok', '📸 Đã lưu ảnh đại diện Shipper thẳng lên Firebase (shippers)!');
+      showNotice('ok', 'Đã lưu ảnh đại diện Shipper thẳng lên Firebase (shippers)!');
     } catch (err) {
       showNotice('err', err.message || 'Cập nhật ảnh Shipper thất bại!');
     } finally {

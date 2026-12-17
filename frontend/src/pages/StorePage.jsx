@@ -30,6 +30,8 @@ import {
   IconBolt,
   IconClock,
   IconStore,
+  IconRefresh,
+  IconStar,
 } from '../components/AppIcons';
 import './StorePage.css';
 
@@ -1488,11 +1490,22 @@ const StorePage = () => {
                         fontWeight: 700,
                         fontSize: 12.5,
                         cursor: locating ? 'wait' : 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 6,
                       }}
                     >
-                      {locating
-                        ? (isVi ? '⏳ Đang định vị...' : '⏳ Locating...')
-                        : (isVi ? '📍 Lấy vị trí hiện tại để tính phí' : '📍 Detect location for fee')}
+                      {locating ? (
+                        <>
+                          <IconSpinner size={13} />
+                          <span>{isVi ? 'Đang định vị...' : 'Locating...'}</span>
+                        </>
+                      ) : (
+                        <>
+                          <IconPin size={13} />
+                          <span>{isVi ? 'Lấy vị trí hiện tại để tính phí' : 'Detect location for fee'}</span>
+                        </>
+                      )}
                     </button>
                   )}
                 </div>
@@ -1539,8 +1552,10 @@ const StorePage = () => {
                     className="sp-thread-refresh"
                     onClick={() => loadStoreContactThread(true)}
                     disabled={threadLoading}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
                   >
-                    {threadLoading ? (isVi ? 'Đang tải...' : 'Loading...') : (isVi ? '🔄 Làm mới' : '🔄 Refresh')}
+                    <IconRefresh size={13} />
+                    <span>{threadLoading ? (isVi ? 'Đang tải...' : 'Loading...') : (isVi ? 'Làm mới' : 'Refresh')}</span>
                   </button>
                 </div>
 
@@ -1576,7 +1591,9 @@ const StorePage = () => {
                               {replies.map((r) => (
                                 <div key={r.id || r.createdAt} className="sp-thread-reply">
                                   <div className="sp-thread-meta">
-                                    <strong>🏪 {r.senderName || name}</strong>
+                                    <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                                      <IconStore size={13} /> {r.senderName || name}
+                                    </strong>
                                     <span>{r.createdAt ? new Date(r.createdAt).toLocaleString('vi-VN') : ''}</span>
                                   </div>
                                   <p>{r.text}</p>
@@ -1655,8 +1672,9 @@ const StorePage = () => {
             isVi={isVi}
           />
         ) : (
-          <div className="srv-locked">
-            ⭐{' '}
+          <div className="srv-locked" style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+            <IconStar size={16} style={{ marginTop: 2, color: '#d97706' }} />
+            <span>
             {!isAuthenticated
               ? isVi
                 ? 'Vui lòng đăng nhập tài khoản khách hàng và hoàn tất đơn giặt tại cửa hàng để có thể đánh giá.'
@@ -1668,6 +1686,7 @@ const StorePage = () => {
               : isVi
               ? `Bạn chỉ có thể đánh giá ${name} sau khi đơn giặt chuyển sang Hoàn thành và bạn đã nhận lại áo quần.`
               : `You can review ${name} once your laundry order is completed and delivered back to you.`}
+            </span>
           </div>
         )}
 

@@ -14,7 +14,23 @@ import {
   replyContactAPI,
   changePasswordAPI,
 } from '../services/api';
-import { IconPin, IconPhone, IconClock, IconEdit, IconStore, IconChat, IconLock } from '../components/AppIcons';
+import {
+  IconPin,
+  IconPhone,
+  IconClock,
+  IconEdit,
+  IconStore,
+  IconChat,
+  IconLock,
+  IconMap,
+  IconSettings,
+  IconUpload,
+  IconLink,
+  IconGlobe,
+  IconSave,
+  IconEye,
+  IconRefresh,
+} from '../components/AppIcons';
 import './StorePortalPage.css';
 
 const MapPickerModal = lazy(() => import('../components/MapPickerModal'));
@@ -177,7 +193,7 @@ const StorePortalPage = () => {
       setReplyDrafts((prev) => ({ ...prev, [contact._id]: '' }));
       const dashRes = await getStoreDashboardAPI().catch(() => null);
       if (dashRes?.data) setStats(dashRes.data);
-      showNotice('ok', '💬 Đã gửi phản hồi tới khách hàng!');
+      showNotice('ok', 'Đã gửi phản hồi tới khách hàng!');
     } catch (err) {
       showNotice('err', err.message || 'Không thể gửi trả lời lúc này!');
     } finally {
@@ -346,7 +362,7 @@ const StorePortalPage = () => {
       const res = await updateStoreProfileAPI(payload);
       if (res?.success && res.data) {
         updateUser(res.data);
-        showNotice('ok', '🎉 Đã lưu toàn bộ thông tin & hình ảnh cửa hàng lên Firebase thành công!');
+        showNotice('ok', 'Đã lưu toàn bộ thông tin & hình ảnh cửa hàng lên Firebase thành công!');
       }
     } catch (err) {
       showNotice('err', err.message || 'Lưu thông tin cửa hàng thất bại!');
@@ -372,9 +388,9 @@ const StorePortalPage = () => {
           storeLat: Number(detail.lat.toFixed(6)),
           storeLng: Number(detail.lng.toFixed(6)),
         }));
-        showNotice('ok', '📍 Đã tự động cập nhật tọa độ bản đồ theo địa chỉ cửa hàng!');
+        showNotice('ok', 'Đã tự động cập nhật tọa độ bản đồ theo địa chỉ cửa hàng!');
       } else {
-        showNotice('err', 'Chưa tìm thấy tọa độ tự động cho địa chỉ này. Bạn có thể bấm "🗺️ Ghim bản đồ" hoặc nhập tay.');
+        showNotice('err', 'Chưa tìm thấy tọa độ tự động cho địa chỉ này. Bạn có thể bấm "Ghim bản đồ" hoặc nhập tay.');
       }
     } catch {
       showNotice('err', 'Không thể tra cứu tọa độ lúc này, vui lòng thử lại.');
@@ -405,7 +421,7 @@ const StorePortalPage = () => {
         newPassword: pwdForm.newPassword,
       });
       setPwdForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
-      showNotice('ok', '🔒 Đổi mật khẩu thành công!');
+      showNotice('ok', 'Đổi mật khẩu thành công!');
     } catch (err) {
       showNotice('err', err.message || 'Đổi mật khẩu thất bại!');
     } finally {
@@ -526,8 +542,13 @@ const StorePortalPage = () => {
             >
               <IconEdit size={14} /> Chỉnh sửa cửa hàng & ảnh
             </button>
-            <button type="button" className="spp-hero-btn" onClick={loadData}>
-              ↻ Làm mới dữ liệu
+            <button
+              type="button"
+              className="spp-hero-btn"
+              onClick={loadData}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+            >
+              <IconRefresh size={14} /> Làm mới dữ liệu
             </button>
           </div>
         </section>
@@ -617,7 +638,21 @@ const StorePortalPage = () => {
               <p style={{ textAlign: 'center', padding: 36, color: '#64748b' }}>Đang tải tin nhắn...</p>
             ) : filteredContacts.length === 0 ? (
               <div style={{ textAlign: 'center', padding: '44px 16px', color: '#64748b' }}>
-                <div style={{ fontSize: 42, marginBottom: 8 }}>💬</div>
+                <div
+                  style={{
+                    width: 60,
+                    height: 60,
+                    margin: '0 auto 12px',
+                    borderRadius: '50%',
+                    background: '#e6f6f6',
+                    color: '#069494',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <IconChat size={28} />
+                </div>
                 <strong style={{ display: 'block', color: '#0f2929', fontSize: 16 }}>Chưa có tin nhắn liên hệ nào</strong>
               </div>
             ) : (
@@ -722,7 +757,9 @@ const StorePortalPage = () => {
                               }}
                             >
                               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 12, color: '#067a7a', marginBottom: 4 }}>
-                                <strong>🏪 {r.senderName || 'Cửa hàng'}</strong>
+                                <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                                  <IconStore size={13} /> {r.senderName || 'Cửa hàng'}
+                                </strong>
                                 <span>{r.createdAt ? new Date(r.createdAt).toLocaleString('vi-VN') : ''}</span>
                               </div>
                               <p style={{ margin: 0, fontSize: 14, color: '#0f2929', whiteSpace: 'pre-line', lineHeight: 1.5 }}>
@@ -753,8 +790,9 @@ const StorePortalPage = () => {
                           type="submit"
                           disabled={replyingId === c._id || !draftValue.trim()}
                           className="spp-btn primary"
+                          style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
                         >
-                          {replyingId === c._id ? 'Đang gửi...' : '💬 Gửi trả lời'}
+                          <IconChat size={14} /> {replyingId === c._id ? 'Đang gửi...' : 'Gửi trả lời'}
                         </button>
                       </form>
                     </div>
@@ -838,16 +876,20 @@ const StorePortalPage = () => {
                       onClick={handleDetectCoordinates}
                       disabled={locatingCoords}
                       title="Tự động cập nhật tọa độ GPS & tính khoảng cách từ địa chỉ"
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
                     >
-                      {locatingCoords ? 'Đang tra cứu...' : '📍 Cập nhật tọa độ'}
+                      <IconPin size={14} />
+                      <span>{locatingCoords ? 'Đang tra cứu...' : 'Cập nhật tọa độ'}</span>
                     </button>
                     <button
                       type="button"
                       className="spp-btn outline"
                       onClick={() => setMapOpen(true)}
                       title="Chọn trực tiếp vị trí cửa hàng trên bản đồ"
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
                     >
-                      🗺️ Ghim bản đồ
+                      <IconMap size={14} />
+                      <span>Ghim bản đồ</span>
                     </button>
                   </div>
                 </div>
@@ -899,7 +941,10 @@ const StorePortalPage = () => {
                 </div>
 
                 <details className="spp-advanced-box">
-                  <summary>⚙️ Tùy chọn nâng cao (Tọa độ GPS thủ công & Bản tiếng Anh)</summary>
+                  <summary style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
+                    <IconSettings size={15} />
+                    <span>Tùy chọn nâng cao (Tọa độ GPS thủ công &amp; Bản tiếng Anh)</span>
+                  </summary>
                   <div className="spp-advanced-body">
                     <div className="spp-form-row">
                       <div className="spp-field">
@@ -1018,15 +1063,19 @@ const StorePortalPage = () => {
                         type="button"
                         className="spp-btn primary"
                         onClick={() => coverFileRef.current?.click()}
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
                       >
-                        📁 Chọn ảnh từ máy
+                        <IconUpload size={14} />
+                        <span>Chọn ảnh từ máy</span>
                       </button>
                       <button
                         type="button"
                         className="spp-btn outline"
                         onClick={() => setShowCoverUrl((v) => !v)}
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
                       >
-                        🔗 {showCoverUrl ? 'Ẩn ô dán link' : 'Dán link ảnh'}
+                        <IconLink size={14} />
+                        <span>{showCoverUrl ? 'Ẩn ô dán link' : 'Dán link ảnh'}</span>
                       </button>
                     </div>
                     {showCoverUrl && (
@@ -1077,8 +1126,10 @@ const StorePortalPage = () => {
                         className="spp-btn outline"
                         disabled={storeForm.storeGallery.length >= 8}
                         onClick={() => setShowGalleryUrl((v) => !v)}
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
                       >
-                        🔗 {showGalleryUrl ? 'Đóng' : 'Thêm bằng link'}
+                        <IconLink size={14} />
+                        <span>{showGalleryUrl ? 'Đóng' : 'Thêm bằng link'}</span>
                       </button>
                     </div>
                   </div>
@@ -1247,7 +1298,10 @@ const StorePortalPage = () => {
                 </div>
 
                 <details className="spp-advanced-box">
-                  <summary>🌐 Nhãn điểm mạnh tiếng Anh (Tùy chọn)</summary>
+                  <summary style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
+                    <IconGlobe size={15} />
+                    <span>Nhãn điểm mạnh tiếng Anh (Tùy chọn)</span>
+                  </summary>
                   <div className="spp-advanced-body">
                     <div className="spp-tag-list">
                       {storeForm.servicesEn.map((tag, i) => (
@@ -1301,8 +1355,9 @@ const StorePortalPage = () => {
             {/* CỘT PHẢI: XEM TRƯỚC TRỰC TIẾP & NÚT LƯU */}
             <aside className="spp-preview-col">
               <div className="spp-save-bar">
-                <strong style={{ display: 'block', fontSize: 15, color: '#073a3a', marginBottom: 6 }}>
-                  💾 Lưu thay đổi cửa hàng
+                <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 7, fontSize: 15, color: '#073a3a', marginBottom: 6 }}>
+                  <IconSave size={16} />
+                  <span>Lưu thay đổi cửa hàng</span>
                 </strong>
                 <p style={{ fontSize: 13, color: '#64748b', margin: '0 0 14px', lineHeight: 1.5 }}>
                   Mọi chỉnh sửa sẽ được đồng bộ ngay lên Firebase Cloud Firestore và hiển thị cho khách hàng.
@@ -1318,7 +1373,10 @@ const StorePortalPage = () => {
               </div>
 
               <div className="spp-preview-card">
-                <span className="spp-preview-badge-head">👁 Xem trước thẻ hiển thị cho khách</span>
+                <span className="spp-preview-badge-head" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  <IconEye size={14} />
+                  <span>Xem trước thẻ hiển thị cho khách</span>
+                </span>
                 <div className="spp-preview-media">
                   {storeForm.storeImg ? (
                     <img src={storeForm.storeImg} alt={storeForm.storeName} />
@@ -1351,8 +1409,9 @@ const StorePortalPage = () => {
                 <h4 style={{ fontSize: 18, fontWeight: 800, margin: '0 0 4px', color: '#0f2929' }}>
                   {storeForm.storeName || 'Tên cửa hàng'}
                 </h4>
-                <p style={{ fontSize: 13, color: '#527373', margin: '0 0 8px' }}>
-                  📍 {storeForm.storeArea || 'Chưa nhập khu vực'}
+                <p style={{ fontSize: 13, color: '#527373', margin: '0 0 8px', display: 'flex', alignItems: 'center', gap: 5 }}>
+                  <IconPin size={14} />
+                  <span>{storeForm.storeArea || 'Chưa nhập khu vực'}</span>
                 </p>
                 <p style={{ fontSize: 13, color: '#334155', margin: '0 0 10px', lineHeight: 1.45 }}>
                   {storeForm.storeAddress || 'Địa chỉ chi tiết'}
@@ -1386,8 +1445,12 @@ const StorePortalPage = () => {
                 )}
 
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12.5, color: '#64748b', borderTop: '1px solid #eef6f6', paddingTop: 10 }}>
-                  <span>🕒 {storeForm.storeHours || 'Chưa nhập giờ mở cửa'}</span>
-                  <span style={{ fontWeight: 700, color: '#069494' }}>📞 {storeForm.phone || '—'}</span>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                    <IconClock size={14} /> {storeForm.storeHours || 'Chưa nhập giờ mở cửa'}
+                  </span>
+                  <span style={{ fontWeight: 700, color: '#069494', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                    <IconPhone size={14} /> {storeForm.phone || '—'}
+                  </span>
                 </div>
 
                 {storeForm.storeAddress && (
@@ -1485,8 +1548,14 @@ const StorePortalPage = () => {
                   />
                 </div>
 
-                <button type="submit" disabled={savingPwd} className="spp-btn primary">
-                  {savingPwd ? 'Đang cập nhật...' : '🔒 Cập nhật mật khẩu'}
+                <button
+                  type="submit"
+                  disabled={savingPwd}
+                  className="spp-btn primary"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                >
+                  <IconLock size={14} />
+                  <span>{savingPwd ? 'Đang cập nhật...' : 'Cập nhật mật khẩu'}</span>
                 </button>
               </form>
             </div>
@@ -1501,7 +1570,7 @@ const StorePortalPage = () => {
             initialLat={storeForm.storeLat !== '' && storeForm.storeLat !== null ? Number(storeForm.storeLat) : undefined}
             initialLng={storeForm.storeLng !== '' && storeForm.storeLng !== null ? Number(storeForm.storeLng) : undefined}
             initialAddress={storeForm.storeAddress || ''}
-            title="🗺️ Ghim tọa độ chính xác cửa hàng trên bản đồ"
+            title="Ghim tọa độ chính xác cửa hàng trên bản đồ"
             isVi
             onConfirm={({ lat, lng, address }) => {
               setStoreForm((prev) => ({
@@ -1510,7 +1579,7 @@ const StorePortalPage = () => {
                 storeLng: Number(lng.toFixed(6)),
                 storeAddress: prev.storeAddress?.trim() ? prev.storeAddress : address,
               }));
-              showNotice('ok', '📍 Đã cập nhật tọa độ bản đồ cửa hàng (nhớ bấm Lưu thay đổi để đồng bộ)!');
+              showNotice('ok', 'Đã cập nhật tọa độ bản đồ cửa hàng (nhớ bấm Lưu thay đổi để đồng bộ)!');
             }}
           />
         </Suspense>

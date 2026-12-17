@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import BranchSelector from '../components/BranchSelector';
 import PromoVideoSection from '../components/PromoVideoSection';
 import { useLanguage } from '../context/LanguageContext';
+import { IconClock, IconEye } from '../components/AppIcons';
 
 const customerVideos = [
   {
@@ -427,8 +428,12 @@ const HomePage = () => {
                       </div>
                       <p className="customer-video-quote">{quote}</p>
                       <div className="customer-video-stats">
-                        <span className="customer-video-duration">⏱ {v.duration}</span>
-                        <span className="customer-video-views">👁 {v.views}</span>
+                        <span className="customer-video-duration" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                          <IconClock size={13} /> {v.duration}
+                        </span>
+                        <span className="customer-video-views" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                          <IconEye size={13} /> {v.views}
+                        </span>
                       </div>
                     </div>
                   </div>

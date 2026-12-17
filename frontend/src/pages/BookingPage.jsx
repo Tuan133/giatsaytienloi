@@ -617,7 +617,7 @@ const BookingPage = () => {
                     <label>
                       {t.bookingPage.firstName} <span className="required-star">*</span>
                       {autoFilledFields.includes('firstName') && (
-                        <span style={{ marginLeft: 6, fontSize: 11, color: 'var(--primary)', fontWeight: 600, verticalAlign: 'middle' }}>⚡ Tự động điền</span>
+                        <span style={{ marginLeft: 6, fontSize: 11, color: 'var(--primary)', fontWeight: 600, verticalAlign: 'middle', display: 'inline-flex', alignItems: 'center', gap: 3 }}><IconBolt size={11} /> Tự động điền</span>
                       )}
                     </label>
                     <input
@@ -629,7 +629,7 @@ const BookingPage = () => {
                     <label>
                       {t.bookingPage.lastName} <span className="required-star">*</span>
                       {autoFilledFields.includes('lastName') && (
-                        <span style={{ marginLeft: 6, fontSize: 11, color: 'var(--primary)', fontWeight: 600, verticalAlign: 'middle' }}>⚡ Tự động điền</span>
+                        <span style={{ marginLeft: 6, fontSize: 11, color: 'var(--primary)', fontWeight: 600, verticalAlign: 'middle', display: 'inline-flex', alignItems: 'center', gap: 3 }}><IconBolt size={11} /> Tự động điền</span>
                       )}
                     </label>
                     <input
@@ -644,7 +644,7 @@ const BookingPage = () => {
                     <label>
                       {t.bookingPage.email} <span className="required-star">*</span>
                       {autoFilledFields.includes('email') && (
-                        <span style={{ marginLeft: 6, fontSize: 11, color: 'var(--primary)', fontWeight: 600, verticalAlign: 'middle' }}>⚡ Tự động điền</span>
+                        <span style={{ marginLeft: 6, fontSize: 11, color: 'var(--primary)', fontWeight: 600, verticalAlign: 'middle', display: 'inline-flex', alignItems: 'center', gap: 3 }}><IconBolt size={11} /> Tự động điền</span>
                       )}
                     </label>
                     <input
@@ -656,7 +656,7 @@ const BookingPage = () => {
                     <label>
                       {t.bookingPage.phone} <span className="required-star">*</span>
                       {autoFilledFields.includes('phone') && (
-                        <span style={{ marginLeft: 6, fontSize: 11, color: 'var(--primary)', fontWeight: 600, verticalAlign: 'middle' }}>⚡ Tự động điền</span>
+                        <span style={{ marginLeft: 6, fontSize: 11, color: 'var(--primary)', fontWeight: 600, verticalAlign: 'middle', display: 'inline-flex', alignItems: 'center', gap: 3 }}><IconBolt size={11} /> Tự động điền</span>
                       )}
                     </label>
                     <input
@@ -1012,8 +1012,8 @@ const BookingPage = () => {
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 8 }}>
-                    <span style={{ fontWeight: 700, fontSize: 14, color: '#0f2929' }}>
-                      🚚 {lang === 'vi' ? 'Phí giao nhận theo khoảng cách' : 'Distance Delivery Fee'}
+                    <span style={{ fontWeight: 700, fontSize: 14, color: '#0f2929', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                      <IconTruck size={15} /> {lang === 'vi' ? 'Phí giao nhận theo khoảng cách' : 'Distance Delivery Fee'}
                     </span>
                     <span
                       style={{
@@ -1023,9 +1023,18 @@ const BookingPage = () => {
                         borderRadius: 999,
                         background: activeDistLabel ? '#ccfbf1' : '#f1f5f9',
                         color: activeDistLabel ? '#0f766e' : '#64748b',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 4,
                       }}
                     >
-                      {activeDistLabel ? `📍 ${activeDistLabel}` : (lang === 'vi' ? 'Chưa định vị' : 'No GPS')}
+                      {activeDistLabel ? (
+                        <>
+                          <IconPin size={12} /> {activeDistLabel}
+                        </>
+                      ) : (
+                        lang === 'vi' ? 'Chưa định vị' : 'No GPS'
+                      )}
                     </span>
                   </div>
 
@@ -1084,6 +1093,9 @@ const BookingPage = () => {
                         disabled={locating}
                         style={{
                           alignSelf: 'flex-start',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 6,
                           padding: '7px 12px',
                           borderRadius: 10,
                           border: '1px solid #0ab8b8',
@@ -1094,9 +1106,17 @@ const BookingPage = () => {
                           cursor: locating ? 'wait' : 'pointer',
                         }}
                       >
-                        {locating
-                          ? (lang === 'vi' ? '⏳ Đang định vị...' : '⏳ Locating...')
-                          : (lang === 'vi' ? '📍 Lấy vị trí hiện tại để tính phí' : '📍 Detect location for fee')}
+                        {locating ? (
+                          <>
+                            <IconSpinner size={13} />
+                            <span>{lang === 'vi' ? 'Đang định vị...' : 'Locating...'}</span>
+                          </>
+                        ) : (
+                          <>
+                            <IconPin size={13} />
+                            <span>{lang === 'vi' ? 'Lấy vị trí hiện tại để tính phí' : 'Detect location for fee'}</span>
+                          </>
+                        )}
                       </button>
                     </div>
                   )}
@@ -1181,8 +1201,9 @@ const BookingPage = () => {
                 </div>
 
                 {errorMessage && (
-                  <div style={{ color: 'var(--color-error, #dc2626)', background: '#fee2e2', padding: '12px 16px', borderRadius: 8, marginBottom: 16, fontSize: 14 }}>
-                    ⚠️ {errorMessage}
+                  <div style={{ color: 'var(--color-error, #dc2626)', background: '#fee2e2', padding: '12px 16px', borderRadius: 8, marginBottom: 16, fontSize: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <IconAlert size={16} />
+                    <span>{errorMessage}</span>
                   </div>
                 )}
 

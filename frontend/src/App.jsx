@@ -7,6 +7,7 @@ import Header from './components/Header';
 import Footer from './components/Footer';
 import PrivateRoute from './components/PrivateRoute';
 import HomePage from './pages/HomePage';
+import { IconSearch } from './components/AppIcons';
 
 const BookingPage = lazy(() => import('./pages/BookingPage'));
 const ServicesPage = lazy(() => import('./pages/ServicesPage'));
@@ -388,7 +389,21 @@ function AppLayout() {
         } />
         <Route path="*" element={
           <main style={{ padding: '120px 24px', textAlign: 'center', minHeight: '60vh' }}>
-            <div style={{ fontSize: 64, marginBottom: 16 }}>🔍</div>
+            <div
+              style={{
+                width: 82,
+                height: 82,
+                margin: '0 auto 18px',
+                borderRadius: '50%',
+                background: '#e6f6f6',
+                color: 'var(--primary)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <IconSearch size={38} />
+            </div>
             <h1 style={{ color: 'var(--primary)', fontSize: '2rem', marginBottom: 12 }}>Không Tìm Thấy Trang</h1>
             <p style={{ color: 'var(--text-gray)', marginBottom: 28 }}>Trang bạn tìm kiếm không tồn tại.</p>
             <Link to="/" className="btn btn-primary">Trở Về Trang Chủ</Link>

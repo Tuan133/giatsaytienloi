@@ -324,4 +324,97 @@ export const IconSearch = ({ size = 16, className = '', style }) => (
   </svg>
 );
 
+export const IconSave = ({ size = 16, className = '', style }) => (
+  <svg {...svgProps(size, className, style)}>
+    <path
+      d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"
+      fill="currentColor"
+      fillOpacity="0.12"
+    />
+    <polyline points="17 21 17 13 7 13 7 21" />
+    <polyline points="7 3 7 8 15 8" />
+  </svg>
+);
+
+export const IconGlobe = ({ size = 16, className = '', style }) => (
+  <svg {...svgProps(size, className, style)}>
+    <circle cx="12" cy="12" r="9" fill="currentColor" fillOpacity="0.1" />
+    <line x1="3" y1="12" x2="21" y2="12" />
+    <path d="M12 3a13.5 13.5 0 0 1 3.6 9 13.5 13.5 0 0 1-3.6 9 13.5 13.5 0 0 1-3.6-9A13.5 13.5 0 0 1 12 3z" />
+  </svg>
+);
+
+export const IconEye = ({ size = 16, className = '', style }) => (
+  <svg {...svgProps(size, className, style)}>
+    <path
+      d="M2.2 12s3.5-6.5 9.8-6.5S21.8 12 21.8 12s-3.5 6.5-9.8 6.5S2.2 12 2.2 12z"
+      fill="currentColor"
+      fillOpacity="0.12"
+    />
+    <circle cx="12" cy="12" r="2.8" />
+  </svg>
+);
+
+export const IconSettings = ({ size = 16, className = '', style }) => (
+  <svg {...svgProps(size, className, style)}>
+    <circle cx="12" cy="12" r="3" fill="currentColor" fillOpacity="0.14" />
+    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+  </svg>
+);
+
+export const IconUpload = ({ size = 16, className = '', style }) => (
+  <svg {...svgProps(size, className, style)}>
+    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+    <polyline points="17 8 12 3 7 8" />
+    <line x1="12" y1="3" x2="12" y2="15" />
+  </svg>
+);
+
+export const IconLink = ({ size = 16, className = '', style }) => (
+  <svg {...svgProps(size, className, style)}>
+    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+  </svg>
+);
+
+export const IconRefresh = ({ size = 15, className = '', style }) => (
+  <svg {...svgProps(size, className, style)}>
+    <polyline points="23 4 23 10 17 10" />
+    <polyline points="1 20 1 14 7 14" />
+    <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+  </svg>
+);
+
+export const IconFileText = ({ size = 16, className = '', style }) => (
+  <svg {...svgProps(size, className, style)}>
+    <path
+      d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"
+      fill="currentColor"
+      fillOpacity="0.12"
+    />
+    <polyline points="14 2 14 8 20 8" />
+    <line x1="16" y1="13" x2="8" y2="13" />
+    <line x1="16" y1="17" x2="8" y2="17" />
+    <line x1="10" y1="9" x2="8" y2="9" />
+  </svg>
+);
+
+export const IconCoins = ({ size = 16, className = '', style }) => (
+  <svg {...svgProps(size, className, style)}>
+    <circle cx="9.5" cy="9.5" r="5.5" fill="currentColor" fillOpacity="0.14" />
+    <path d="M14.7 10.6A5.5 5.5 0 1 1 10.6 14.7" />
+    <path d="M9.5 7v5M8 8.5h3" />
+  </svg>
+);
+
+export const IconStar = ({ size = 15, className = '', style }) => (
+  <svg {...svgProps(size, className, style)}>
+    <polygon
+      points="12 2.8 14.9 8.7 21.4 9.6 16.7 14.2 17.8 20.7 12 17.6 6.2 20.7 7.3 14.2 2.6 9.6 9.1 8.7 12 2.8"
+      fill="currentColor"
+      fillOpacity="0.16"
+    />
+  </svg>
+);
+
 export const IconBanCircle = IconBan;

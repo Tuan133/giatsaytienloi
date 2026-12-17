@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { getMyOrdersAPI, trackOrderAPI } from '../services/api';
 import StoreReviewBox from '../components/StoreReviewBox';
-import { IconAlert, IconCheckCircle, IconSpinner, IconCard, IconScooter, IconPhone, IconScale, IconStore, IconClock } from '../components/AppIcons';
+import { IconAlert, IconCheckCircle, IconSpinner, IconCard, IconScooter, IconPhone, IconScale, IconStore, IconClock, IconStar } from '../components/AppIcons';
 import './TrackOrderPage.css';
 
 const formatVNDate = (iso) => {
@@ -857,8 +857,11 @@ export default function TrackOrderPage() {
                     />
                   )
                 ) : currentOrder.status !== 'CANCELLED' ? (
-                  <div className="srv-locked">
-                    ⭐ Bạn chỉ có thể đánh giá <strong>{currentOrder.storeName || 'cửa hàng'}</strong> sau khi đơn chuyển sang trạng thái <strong>Hoàn thành</strong> và bạn đã nhận được áo quần giặt xong.
+                  <div className="srv-locked" style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+                    <IconStar size={16} style={{ marginTop: 2, color: '#d97706' }} />
+                    <span>
+                      Bạn chỉ có thể đánh giá <strong>{currentOrder.storeName || 'cửa hàng'}</strong> sau khi đơn chuyển sang trạng thái <strong>Hoàn thành</strong> và bạn đã nhận được áo quần giặt xong.
+                    </span>
                   </div>
                 ) : null}
 

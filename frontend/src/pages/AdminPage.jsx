@@ -22,6 +22,21 @@ import {
   replyAdminChatThreadAPI,
   markAdminChatReadAPI,
 } from '../services/api';
+import {
+  IconBolt,
+  IconLeaf,
+  IconFlower,
+  IconScale,
+  IconStore,
+  IconScooter,
+  IconCheckCircle,
+  IconAlert,
+  IconCard,
+  IconCoins,
+  IconChat,
+  IconFileText,
+  IconCamera,
+} from '../components/AppIcons';
 
 // ─── SVG ICON SYSTEM (Professional Vector Icons) ──────────────────────────────
 const IconShield = () => (
@@ -451,7 +466,7 @@ export default function AdminPage() {
       }
       setContactReplyDraft('');
       if (activeTab === 'dashboard') fetchDashboard();
-      showToastMsg('💬 Đã gửi trả lời tới khách hàng!', 'success');
+      showToastMsg('Đã gửi trả lời tới khách hàng!', 'success');
     } catch (err) {
       showToastMsg('Lỗi gửi trả lời: ' + (err.message || ''), 'error');
     } finally {
@@ -553,7 +568,7 @@ export default function AdminPage() {
             <h3>giatsaytienloi Admin</h3>
             <span className="admin-user-role">{user?.name} ({user?.role})</span>
             <span style={{ display: 'block', fontSize: 11, color: '#94a3b8', marginTop: 2 }}>
-              {savingAdminAvatar ? '⏳ Đang lưu ảnh...' : 'Bấm biểu tượng để đổi ảnh'}
+              {savingAdminAvatar ? 'Đang lưu ảnh...' : 'Bấm biểu tượng để đổi ảnh'}
             </span>
           </div>
         </div>
@@ -593,7 +608,7 @@ export default function AdminPage() {
             className={`admin-nav-item ${activeTab === 'chat' ? 'active' : ''}`}
             onClick={() => setActiveTab('chat')}
           >
-            <span className="nav-icon">💬</span>
+            <span className="nav-icon"><IconChat size={18} /></span>
             <span>Tin Nhắn Trực Tuyến</span>
             {totalUnreadChats > 0 && (
               <span className="nav-badge alert">{totalUnreadChats}</span>
@@ -895,44 +910,57 @@ export default function AdminPage() {
                           <td>
                             <div>
                               {item.deliverySpeed === 'express' ? (
-                                <span style={{ display: 'inline-block', background: '#fef3c7', color: '#b45309', fontWeight: 700, fontSize: 11, padding: '2px 8px', borderRadius: 12, marginBottom: 4 }}>
-                                  ⚡ Hỏa tốc (+{item.expressFee || 30000}₫)
+                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: '#fef3c7', color: '#b45309', fontWeight: 700, fontSize: 11, padding: '2px 8px', borderRadius: 12, marginBottom: 4 }}>
+                                  <IconBolt size={12} /> Hỏa tốc (+{item.expressFee || 30000}₫)
                                 </span>
                               ) : (
-                                <span style={{ display: 'inline-block', background: '#ecfdf5', color: '#059669', fontWeight: 600, fontSize: 11, padding: '2px 8px', borderRadius: 12, marginBottom: 4 }}>
-                                  🚚 Tiêu chuẩn (24h)
+                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: '#ecfdf5', color: '#059669', fontWeight: 600, fontSize: 11, padding: '2px 8px', borderRadius: 12, marginBottom: 4 }}>
+                                  <IconTruck /> Tiêu chuẩn (24h)
                                 </span>
                               )}
-                              <div style={{ fontSize: 12, color: 'var(--text-gray)' }}>
-                                🌿 {item.detergent || 'Organic'} • 🌸 {item.softener || 'Lavender'}
-                                {item.estimatedWeight ? ` • ⚖️ ${item.estimatedWeight}` : ''}
+                              <div style={{ fontSize: 12, color: 'var(--text-gray)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 5 }}>
+                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+                                  <IconLeaf size={12} /> {item.detergent || 'Organic'}
+                                </span>
+                                <span>•</span>
+                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+                                  <IconFlower size={12} /> {item.softener || 'Lavender'}
+                                </span>
+                                {item.estimatedWeight && (
+                                  <>
+                                    <span>•</span>
+                                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+                                      <IconScale size={12} /> {item.estimatedWeight}
+                                    </span>
+                                  </>
+                                )}
                               </div>
                               {item.storeName && (
-                                <div style={{ fontSize: 12, color: '#046e6e', fontWeight: 600, marginTop: 2 }}>
-                                  🏪 {item.storeName}
+                                <div style={{ fontSize: 12, color: '#046e6e', fontWeight: 600, marginTop: 2, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                                  <IconStore size={13} /> {item.storeName}
                                 </div>
                               )}
                               {item.shipperName && (
-                                <div style={{ fontSize: 12, color: '#1e40af', fontWeight: 600, marginTop: 2 }}>
-                                  🛵 {item.shipperName}
+                                <div style={{ fontSize: 12, color: '#1e40af', fontWeight: 600, marginTop: 2, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                                  <IconScooter size={13} /> {item.shipperName}
                                 </div>
                               )}
                               <div style={{ marginTop: 6, display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
                                 {item.paymentStatus === 'PAID' ? (
-                                  <span style={{ display: 'inline-block', background: '#d1fae5', color: '#065f46', fontWeight: 700, fontSize: 11, padding: '2px 8px', borderRadius: 12 }}>
-                                    ✅ Đã thanh toán QR ({(item.paymentAmountPaid || item.totalAmount || item.shippingFee || 0).toLocaleString('vi-VN')}₫)
+                                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: '#d1fae5', color: '#065f46', fontWeight: 700, fontSize: 11, padding: '2px 8px', borderRadius: 12 }}>
+                                    <IconCheckCircle size={12} /> Đã thanh toán QR ({(item.paymentAmountPaid || item.totalAmount || item.shippingFee || 0).toLocaleString('vi-VN')}₫)
                                   </span>
                                 ) : item.paymentStatus === 'UNDERPAID' ? (
-                                  <span style={{ display: 'inline-block', background: '#fee2e2', color: '#991b1b', fontWeight: 700, fontSize: 11, padding: '2px 8px', borderRadius: 12 }}>
-                                    ⚠️ Nhận thiếu ({(item.paymentAmountPaid || 0).toLocaleString('vi-VN')}₫ / {(item.totalAmount || item.shippingFee || 0).toLocaleString('vi-VN')}₫)
+                                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: '#fee2e2', color: '#991b1b', fontWeight: 700, fontSize: 11, padding: '2px 8px', borderRadius: 12 }}>
+                                    <IconAlert size={12} /> Nhận thiếu ({(item.paymentAmountPaid || 0).toLocaleString('vi-VN')}₫ / {(item.totalAmount || item.shippingFee || 0).toLocaleString('vi-VN')}₫)
                                   </span>
                                 ) : item.paymentStatus === 'CUSTOMER_CONFIRMED' ? (
-                                  <span style={{ display: 'inline-block', background: '#fef3c7', color: '#92400e', fontWeight: 700, fontSize: 11, padding: '2px 8px', borderRadius: 12 }}>
-                                    ⏳ Chờ SePay / xác nhận CK ({(item.totalAmount || item.shippingFee || 0).toLocaleString('vi-VN')}₫)
+                                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: '#fef3c7', color: '#92400e', fontWeight: 700, fontSize: 11, padding: '2px 8px', borderRadius: 12 }}>
+                                    <IconClock /> Chờ SePay / xác nhận CK ({(item.totalAmount || item.shippingFee || 0).toLocaleString('vi-VN')}₫)
                                   </span>
                                 ) : (
-                                  <span style={{ display: 'inline-block', background: '#f1f5f9', color: '#475569', fontWeight: 600, fontSize: 11, padding: '2px 8px', borderRadius: 12 }}>
-                                    💳 Chưa TT QR ({(item.totalAmount || item.shippingFee || 0).toLocaleString('vi-VN')}₫)
+                                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: '#f1f5f9', color: '#475569', fontWeight: 600, fontSize: 11, padding: '2px 8px', borderRadius: 12 }}>
+                                    <IconCard size={12} /> Chưa TT QR ({(item.totalAmount || item.shippingFee || 0).toLocaleString('vi-VN')}₫)
                                   </span>
                                 )}
                               </div>
@@ -981,7 +1009,7 @@ export default function AdminPage() {
                                   }}
                                   onClick={() => handleConfirmPayment(item)}
                                 >
-                                  💰 Xác nhận đã nhận tiền
+                                  <IconCoins size={14} /> Xác nhận đã nhận tiền
                                 </button>
                               )}
                             </div>
@@ -1162,8 +1190,18 @@ export default function AdminPage() {
               <div style={{ borderRight: '1px solid #e2e8f0', background: '#f8fafc', overflowY: 'auto' }}>
                 <div style={{ padding: '14px 16px', borderBottom: '1px solid #e2e8f0', fontWeight: 800, fontSize: 13.5, color: '#0f2929', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <span>Hội thoại ({chatThreads.length})</span>
-                  <span style={{ fontSize: 11.5, color: chatConnected ? '#059669' : '#64748b' }}>
-                    {chatConnected ? '🟢 Realtime' : '🔄 Đang nối'}
+                  <span style={{ fontSize: 11.5, color: chatConnected ? '#059669' : '#64748b', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                    {chatConnected ? (
+                      <>
+                        <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#10b981', display: 'inline-block' }} />
+                        <span>Realtime</span>
+                      </>
+                    ) : (
+                      <>
+                        <IconRefresh />
+                        <span>Đang nối</span>
+                      </>
+                    )}
                   </span>
                 </div>
                 {chatThreads.length === 0 ? (
@@ -1321,14 +1359,16 @@ export default function AdminPage() {
                             {u.role}
                           </span>
                           {u.role === 'STORE' && u.storeName && (
-                            <div style={{ fontSize: 12, color: '#069494', marginTop: 4, fontWeight: 600 }}>
-                              🏪 {u.storeName}
+                            <div style={{ fontSize: 12, color: '#069494', marginTop: 4, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                              <IconStore size={13} /> {u.storeName}
                             </div>
                           )}
                         </td>
                         <td>
                           {(u.role === 'STORE' || u.role === 'SHIPPER') && u.approvalStatus === 'PENDING' ? (
-                            <span className="status-badge" style={{ background: '#fef3c7', color: '#92400e' }}>⏳ Chờ duyệt</span>
+                            <span className="status-badge" style={{ background: '#fef3c7', color: '#92400e', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                              <IconClock /> Chờ duyệt
+                            </span>
                           ) : (u.role === 'STORE' || u.role === 'SHIPPER') && u.approvalStatus === 'REJECTED' ? (
                             <span className="status-badge danger">✕ Đã từ chối</span>
                           ) : u.isActive ? (
@@ -1383,7 +1423,9 @@ export default function AdminPage() {
         <div className="admin-modal-backdrop" onClick={() => setSelectedBooking(null)}>
           <div className="admin-modal" onClick={e => e.stopPropagation()}>
             <div className="admin-modal-header">
-              <h3>📄 Chi Tiết Đơn Hàng #{selectedBooking.orderCode}</h3>
+              <h3 style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                <IconFileText size={18} /> Chi Tiết Đơn Hàng #{selectedBooking.orderCode}
+              </h3>
               <button onClick={() => setSelectedBooking(null)}>✕</button>
             </div>
             <div className="admin-modal-body">
@@ -1401,9 +1443,13 @@ export default function AdminPage() {
                 <div>
                   <strong>Giao nhận:</strong>{' '}
                   {selectedBooking.deliverySpeed === 'express' ? (
-                    <span style={{ color: '#b45309', fontWeight: 700 }}>⚡ Hỏa tốc (+{selectedBooking.expressFee || 30000}₫)</span>
+                    <span style={{ color: '#b45309', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                      <IconBolt size={13} /> Hỏa tốc (+{selectedBooking.expressFee || 30000}₫)
+                    </span>
                   ) : (
-                    <span style={{ color: '#059669', fontWeight: 600 }}>🚚 Tiêu chuẩn 24h</span>
+                    <span style={{ color: '#059669', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                      <IconTruck /> Tiêu chuẩn 24h
+                    </span>
                   )}
                 </div>
                 <div><strong>Ghi chú:</strong> {selectedBooking.notes || 'Không có'}</div>
@@ -1420,13 +1466,17 @@ export default function AdminPage() {
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12, marginTop: 14 }}>
                   {selectedBooking.pickupPhoto && (
                     <div style={{ border: '1px solid #cceaea', borderRadius: 10, padding: 8 }}>
-                      <div style={{ fontSize: 12, fontWeight: 700, color: '#046e6e', marginBottom: 6 }}>📷 Ảnh shipper nhận hàng</div>
+                      <div style={{ fontSize: 12, fontWeight: 700, color: '#046e6e', marginBottom: 6, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                        <IconCamera size={14} /> Ảnh shipper nhận hàng
+                      </div>
                       <img src={selectedBooking.pickupPhoto} alt="Ảnh shipper nhận hàng" style={{ width: '100%', height: 140, objectFit: 'cover', borderRadius: 8 }} />
                     </div>
                   )}
                   {selectedBooking.storeArrivalPhoto && (
                     <div style={{ border: '1px solid #cceaea', borderRadius: 10, padding: 8 }}>
-                      <div style={{ fontSize: 12, fontWeight: 700, color: '#046e6e', marginBottom: 6 }}>🏪 Ảnh giao đến tiệm</div>
+                      <div style={{ fontSize: 12, fontWeight: 700, color: '#046e6e', marginBottom: 6, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                        <IconStore size={14} /> Ảnh giao đến tiệm
+                      </div>
                       <img src={selectedBooking.storeArrivalPhoto} alt="Ảnh giao đến tiệm" style={{ width: '100%', height: 140, objectFit: 'cover', borderRadius: 8 }} />
                     </div>
                   )}
@@ -1445,7 +1495,9 @@ export default function AdminPage() {
         <div className="admin-modal-backdrop" onClick={() => { setSelectedContact(null); setContactReplyDraft(''); }}>
           <div className="admin-modal" onClick={e => e.stopPropagation()}>
             <div className="admin-modal-header">
-              <h3>💬 Chi Tiết Lời Nhắn Từ {selectedContact.name}</h3>
+              <h3 style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                <IconChat size={18} /> Chi Tiết Lời Nhắn Từ {selectedContact.name}
+              </h3>
               <button onClick={() => { setSelectedContact(null); setContactReplyDraft(''); }}>✕</button>
             </div>
             <div className="admin-modal-body">
@@ -1484,8 +1536,9 @@ export default function AdminPage() {
                   type="submit"
                   className="btn btn-primary"
                   disabled={sendingContactReply || !contactReplyDraft.trim()}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
                 >
-                  {sendingContactReply ? 'Đang gửi...' : '💬 Trả lời khách'}
+                  <IconChat size={15} /> {sendingContactReply ? 'Đang gửi...' : 'Trả lời khách'}
                 </button>
               </form>
             </div>

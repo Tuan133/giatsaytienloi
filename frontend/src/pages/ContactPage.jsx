@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
 import { submitContactAPI } from '../services/api';
+import { IconAlert } from '../components/AppIcons';
 
 const ContactPage = () => {
   const navigate = useNavigate();
@@ -202,8 +203,9 @@ const ContactPage = () => {
                       />
                     </div>
                     {errorMessage && (
-                      <div style={{ color: '#dc2626', background: '#fee2e2', padding: '10px 14px', borderRadius: 8, marginBottom: 14, fontSize: 14 }}>
-                        ⚠️ {errorMessage}
+                      <div style={{ color: '#dc2626', background: '#fee2e2', padding: '10px 14px', borderRadius: 8, marginBottom: 14, fontSize: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <IconAlert size={15} />
+                        <span>{errorMessage}</span>
                       </div>
                     )}
                     <button type="submit" className="btn-next" disabled={loading} style={{ width: '100%' }}>
