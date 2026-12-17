@@ -1009,7 +1009,7 @@ select {
 /* ===== TRUST BAR ===== */
 .trust-bar {
   background: linear-gradient(90deg, #046e6e 0%, #058080 50%, #069494 100%);
-  padding: 18px 24px;
+  padding: 18px 0;
   overflow: hidden;
   box-shadow: 0 4px 15px rgba(4, 110, 110, 0.2);
 }
@@ -1017,9 +1017,22 @@ select {
 .trust-bar-inner {
   display: flex;
   align-items: center;
-  gap: 40px;
-  animation: scroll-x 20s linear infinite;
+  width: max-content;
+  animation: scroll-x 32s linear infinite;
+  will-change: transform;
   white-space: nowrap;
+}
+
+.trust-bar-group {
+  display: flex;
+  align-items: center;
+  gap: 40px;
+  padding-right: 40px;
+  flex-shrink: 0;
+}
+
+.trust-bar:hover .trust-bar-inner {
+  animation-play-state: paused;
 }
 
 @keyframes scroll-x {
@@ -5089,11 +5102,12 @@ select {
 
   /* ── Trust Bar mobile ── */
   .trust-bar {
-    padding: 12px 16px;
+    padding: 12px 0;
   }
 
-  .trust-bar-inner {
+  .trust-bar-group {
     gap: 28px;
+    padding-right: 28px;
   }
 
   .trust-item {
