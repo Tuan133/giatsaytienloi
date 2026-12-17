@@ -146,7 +146,7 @@ const NEWS_BODY_VI = [
       '3. Mạng lưới Shipper chung: đơn hàng được chuyển thẳng cho Shipper gần nhất, có ảnh xác nhận từng bước.',
       '4. Cổng quản lý cửa hàng riêng: tự cập nhật ảnh, giờ mở cửa, dịch vụ, phụ phí siêu tốc bất cứ lúc nào.',
       '5. Đánh giá thực từ khách hàng: chỉ khách đã nhận đồ hoàn thành mới được đánh giá, giúp tiệm xây dựng uy tín bền vững.',
-      'Liên hệ hotline 131 546 hoặc gửi tin nhắn tại trang Liên Hệ để được tư vấn mở chi nhánh.',
+      'Liên hệ hotline 0789 958 308 / 0843 511 797 hoặc gửi tin nhắn tại trang Liên Hệ để được tư vấn mở chi nhánh.',
     ],
   },
 ];
@@ -186,7 +186,7 @@ const NEWS_BODY_EN = [
       '3. Shared shipper network with photo confirmation at every step.',
       '4. A dedicated store portal to update photos, hours, services and express fees anytime.',
       '5. Verified reviews from customers who completed their orders.',
-      'Call 131 546 or message us on the Contact page to open a branch.',
+      'Call 0789 958 308 / 0843 511 797 or message us on the Contact page to open a branch.',
     ],
   },
 ];

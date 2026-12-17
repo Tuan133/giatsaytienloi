@@ -194,7 +194,7 @@ export const mergeApprovedStores = (apiStores = []) => {
     address: s.storeAddress || 'TP. Hồ Chí Minh',
     lat: typeof s.storeLat === 'number' && !Number.isNaN(s.storeLat) ? s.storeLat : null,
     lng: typeof s.storeLng === 'number' && !Number.isNaN(s.storeLng) ? s.storeLng : null,
-    phone: s.phone || '131 546',
+    phone: s.phone || '0789 958 308',
     email: s.storeEmail || '',
     hours: s.storeHours || '07:00 - 22:00',
     desc: s.storeDesc || '',

@@ -24,7 +24,7 @@ export const translations = {
       trackOrder: 'Tra Cứu Đơn',
       contact: 'Liên Hệ',
       requestQuote: 'Đặt Dịch Vụ Ngay',
-      phone: '131 546',
+      phone: '0789 958 308',
     },
     hero: {
       title1: 'Dịch Vụ Giặt Ủi Di Động',
@@ -231,7 +231,7 @@ export const translations = {
       trackOrder: 'Track Order',
       contact: 'Contact Us',
       requestQuote: 'Request A Free Quote',
-      phone: '131 546',
+      phone: '0789 958 308',
     },
     hero: {
       title1: 'Personalised Mobile',

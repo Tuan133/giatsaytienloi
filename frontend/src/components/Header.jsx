@@ -169,7 +169,7 @@ const Header = () => {
                 <CalendarIcon />
                 <span>{t.header.requestQuote}</span>
               </button>
-              <a href="tel:131546" className="btn-phone">
+              <a href="tel:0789958308" className="btn-phone" title="Hotline: 0789 958 308 · 0843 511 797">
                 <PhoneIcon />
                 <span>{t.header.phone}</span>
               </a>
@@ -280,9 +280,13 @@ const Header = () => {
             >
               {t.header.requestQuote}
             </button>
-            <a href="tel:131546" className="btn btn-cyan" style={{ justifyContent: 'center', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <a href="tel:0789958308" className="btn btn-cyan" style={{ justifyContent: 'center', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
               <PhoneIcon />
-              {t.header.phone}
+              0789 958 308
+            </a>
+            <a href="tel:0843511797" className="btn btn-cyan" style={{ justifyContent: 'center', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <PhoneIcon />
+              0843 511 797
             </a>
           </div>
         </nav>

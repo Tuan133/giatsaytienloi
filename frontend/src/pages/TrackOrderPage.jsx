@@ -860,8 +860,12 @@ export default function TrackOrderPage() {
                 <footer className="cto-card-footer">
                   <span style={{ fontSize: 13, color: '#527070' }}>
                     Hỗ trợ đơn hàng:{' '}
-                    <a href="tel:131546" style={{ color: '#046e6e', fontWeight: 800 }}>
-                      131 546
+                    <a href="tel:0789958308" style={{ color: '#046e6e', fontWeight: 800 }}>
+                      0789 958 308
+                    </a>
+                    {' · '}
+                    <a href="tel:0843511797" style={{ color: '#046e6e', fontWeight: 800 }}>
+                      0843 511 797
                     </a>
                   </span>
                   <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
