@@ -1,9 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { getBookingPaymentStatusAPI, customerConfirmTransferAPI } from '../services/api';
-import { IconCheck, IconCheckCircle, IconSpinner, IconAlert } from './AppIcons';
+import { getBookingPaymentStatusAPI } from '../services/api';
+import { IconCheck, IconSpinner, IconAlert } from './AppIcons';
 
-const BANK_NAME = 'MB Bank (TMCP Quân Đội)';
 const BANK_CODE_SEPAY = 'MBBank';
 const BANK_CODE_VIETQR = 'MB';
 const BANK_ACCOUNT_NAME = 'LE VAN TUAN';
@@ -11,7 +10,6 @@ const BANK_ACCOUNT_NUMBER = '0843511797';
 
 const PaymentQRPanel = ({
   orderCode,
-  confirmToken = '',
   amount = 0,
   storeName = '',
   lang = 'vi',
@@ -23,13 +21,8 @@ const PaymentQRPanel = ({
     amountPaid: 0,
     remainingAmount: Number(amount || 0),
     transactionId: '',
-    gateway: '',
-    confirmedAt: null,
-    note: '',
   });
-  const [checking, setChecking] = useState(false);
-  const [copiedKey, setCopiedKey] = useState('');
-  const [feedback, setFeedback] = useState('');
+  const [underpaidNotice, setUnderpaidNotice] = useState('');
   const [useFallbackQr, setUseFallbackQr] = useState(false);
 
   const transferNote = (orderCode || '').replace(/-/g, '');
@@ -60,36 +53,31 @@ const PaymentQRPanel = ({
         amountPaid: paid,
         remainingAmount: remaining,
         transactionId: data.paymentTransactionId || '',
-        gateway: data.paymentGateway || 'SEPAY',
-        confirmedAt: data.paymentConfirmedAt || null,
-        note: data.paymentNote || '',
       });
 
-      if (nextStatus === 'PAID') {
-        setFeedback('');
-      } else if (nextStatus === 'UNDERPAID') {
-        setFeedback(
+      if (nextStatus === 'UNDERPAID') {
+        setUnderpaidNotice(
           isVi
-            ? `Đã nhận ${paid.toLocaleString('vi-VN')}₫ / ${total.toLocaleString('vi-VN')}₫. Vui lòng chuyển thêm ${remaining.toLocaleString('vi-VN')}₫ với nội dung ${transferNote}!`
-            : `Received ${paid.toLocaleString('vi-VN')}₫ / ${total.toLocaleString('vi-VN')}₫. Please transfer the remaining ${remaining.toLocaleString('vi-VN')}₫ with memo ${transferNote}!`
+            ? `Đã nhận ${paid.toLocaleString('vi-VN')}₫ / ${total.toLocaleString('vi-VN')}₫. Quét lại mã QR để chuyển thêm ${remaining.toLocaleString('vi-VN')}₫.`
+            : `Received ${paid.toLocaleString('vi-VN')}₫ / ${total.toLocaleString('vi-VN')}₫. Scan again to pay the remaining ${remaining.toLocaleString('vi-VN')}₫.`
         );
+      } else {
+        setUnderpaidNotice('');
       }
     },
-    [isVi, numericAmount, transferNote]
+    [isVi, numericAmount]
   );
 
   const syncPaymentStatus = useCallback(async () => {
-    if (!orderCode) return null;
+    if (!orderCode) return;
     try {
       const res = await getBookingPaymentStatusAPI(orderCode);
       if (res?.data) {
         applyPaymentPayload(res.data);
-        return res.data;
       }
     } catch {
       /* bỏ qua lỗi mạng tạm thời khi polling */
     }
-    return null;
   }, [orderCode, applyPaymentPayload]);
 
   useEffect(() => {
@@ -121,49 +109,12 @@ const PaymentQRPanel = ({
     };
   }, [orderCode, paymentStatus, syncPaymentStatus]);
 
-  const handleCopy = (key, value) => {
-    if (navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(String(value)).catch(() => {});
-    }
-    setCopiedKey(key);
-    setTimeout(() => setCopiedKey((prev) => (prev === key ? '' : prev)), 2000);
-  };
-
-  const handleCheckPayment = async () => {
-    if (!orderCode || checking) return;
-    setChecking(true);
-    try {
-      const live = await syncPaymentStatus();
-      if (live?.paymentStatus === 'PAID') {
-        setFeedback('');
-        return;
-      }
-      if (live?.paymentStatus === 'UNDERPAID') {
-        return;
-      }
-      if (confirmToken && live?.paymentStatus === 'UNPAID') {
-        const res = await customerConfirmTransferAPI(orderCode, confirmToken);
-        if (res?.data) applyPaymentPayload(res.data);
-        if (res?.data?.paymentStatus === 'PAID') return;
-      }
-      setFeedback(
-        isVi
-          ? `Chưa nhận được biến động số dư từ SePay (MB Bank). Nếu bạn vừa chuyển xong, vui lòng đợi 3–5 giây và giữ nguyên nội dung ${transferNote}.`
-          : `No bank transfer detected via SePay yet. If you just transferred, please wait 3–5 seconds and ensure memo ${transferNote}.`
-      );
-    } catch (err) {
-      setFeedback(err?.message || (isVi ? 'Không thể kiểm tra lúc này, vui lòng thử lại.' : 'Unable to check right now.'));
-    } finally {
-      setChecking(false);
-    }
-  };
-
   if (paymentStatus === 'PAID') {
     return (
       <div
         style={{
           textAlign: 'center',
-          padding: '24px 18px',
+          padding: '28px 18px',
           borderRadius: 18,
           background: 'linear-gradient(135deg, #ecfdf5 0%, #f0fdfa 100%)',
           border: '1.5px solid #6ee7b7',
@@ -185,7 +136,7 @@ const PaymentQRPanel = ({
           <IconCheck size={28} />
         </div>
         <h3 style={{ margin: '0 0 8px', fontSize: 21, color: '#065f46' }}>
-          {isVi ? 'Đặt lịch & Thanh toán thành công!' : 'Booking & Payment Confirmed!'}
+          {isVi ? 'Thanh toán thành công!' : 'Payment Confirmed!'}
         </h3>
         {orderCode && (
           <p style={{ margin: '0 0 10px', fontSize: 15, color: '#0f2929' }}>
@@ -193,16 +144,11 @@ const PaymentQRPanel = ({
             <strong style={{ color: '#0d9488', letterSpacing: '0.5px' }}>{orderCode}</strong>
           </p>
         )}
-        <p style={{ margin: '0 auto 14px', maxWidth: 460, fontSize: 14, color: '#047857', lineHeight: 1.55 }}>
+        <p style={{ margin: '0 auto 14px', maxWidth: 420, fontSize: 14, color: '#047857', lineHeight: 1.55 }}>
           {isVi
-            ? `Hệ thống SePay đã xác nhận nhận đủ ${(paidMeta.amountPaid || numericAmount).toLocaleString('vi-VN')}₫${storeName ? ` cho đơn tại ${storeName}` : ''}. Shipper sẽ nhận đơn và liên hệ lấy đồ theo lịch!`
-            : `SePay confirmed transfer of ${(paidMeta.amountPaid || numericAmount).toLocaleString('vi-VN')}₫. Shipper will process your pickup shortly!`}
+            ? `Đã xác nhận ${(paidMeta.amountPaid || numericAmount).toLocaleString('vi-VN')}₫${storeName ? ` tại ${storeName}` : ''}. Shipper sẽ liên hệ lấy đồ theo lịch!`
+            : `Confirmed ${(paidMeta.amountPaid || numericAmount).toLocaleString('vi-VN')}₫. Shipper will process your pickup shortly!`}
         </p>
-        {paidMeta.transactionId && (
-          <div style={{ fontSize: 12.5, color: '#065f46', marginBottom: 16 }}>
-            {isVi ? 'Mã giao dịch:' : 'Transaction:'} <strong>{paidMeta.transactionId}</strong>
-          </div>
-        )}
         <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
           <Link
             to={orderCode ? `/track-order?code=${encodeURIComponent(orderCode)}` : '/track-order'}
@@ -246,13 +192,14 @@ const PaymentQRPanel = ({
   return (
     <div
       style={{
-        padding: '20px 18px',
+        padding: '24px 18px',
         borderRadius: 18,
         background: 'linear-gradient(180deg, #f8fffe 0%, #f0fdfa 100%)',
         border: '1.5px solid #80d8d8',
+        textAlign: 'center',
       }}
     >
-      <div style={{ textAlign: 'center', marginBottom: 16 }}>
+      {orderCode && (
         <span
           style={{
             display: 'inline-block',
@@ -262,219 +209,60 @@ const PaymentQRPanel = ({
             color: '#0f766e',
             fontSize: 12,
             fontWeight: 800,
-            marginBottom: 8,
+            marginBottom: 10,
           }}
         >
-          {isVi ? `Đơn ${orderCode} · Thanh toán VietQR` : `Order ${orderCode} · VietQR Payment`}
+          {isVi ? `Đơn ${orderCode}` : `Order ${orderCode}`}
         </span>
-        <h3 style={{ margin: '0 0 6px', fontSize: 19, color: '#0f2929' }}>
-          {isVi ? 'Quét mã QR để chuyển khoản đơn hàng' : 'Scan VietQR to Transfer'}
-        </h3>
-        <p style={{ margin: '0 0 8px', fontSize: 13.5, color: '#475569' }}>
-          {isVi
-            ? 'Mở app ngân hàng quét mã để tự động điền đúng số tiền & nội dung. Hệ thống tự xác nhận ngay khi tiền về!'
-            : 'Scan with any banking app to auto-fill exact amount & memo. Payment confirms automatically!'}
-        </p>
-        <div
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 6,
-            padding: '4px 12px',
-            borderRadius: 999,
-            background: '#eef9f9',
-            border: '1px solid #bfe3e3',
-            color: '#046e6e',
-            fontSize: 12,
-            fontWeight: 700,
-          }}
-        >
-          <IconSpinner size={12} />
-          <span>{isVi ? 'Đang tự động chờ SePay xác nhận tiền vào...' : 'Listening for live SePay transfer...'}</span>
-        </div>
-      </div>
+      )}
+
+      <h3 style={{ margin: '0 0 16px', fontSize: 19, color: '#0f2929' }}>
+        {isVi ? 'Quét mã QR để thanh toán' : 'Scan QR to Pay'}
+      </h3>
 
       <div
         style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-          gap: 18,
-          alignItems: 'center',
-          marginBottom: 16,
+          display: 'inline-block',
+          background: '#ffffff',
+          borderRadius: 16,
+          padding: 14,
+          border: '1px solid #d5ebeb',
+          boxShadow: '0 8px 22px rgba(15, 41, 41, 0.06)',
+          marginBottom: 14,
         }}
       >
-        <div
-          style={{
-            background: '#ffffff',
-            borderRadius: 16,
-            padding: 12,
-            border: '1px solid #d5ebeb',
-            textAlign: 'center',
-            boxShadow: '0 8px 22px rgba(15, 41, 41, 0.06)',
+        <img
+          src={useFallbackQr ? fallbackQrUrl : primaryQrUrl}
+          onError={() => {
+            if (!useFallbackQr) setUseFallbackQr(true);
           }}
-        >
-          <img
-            src={useFallbackQr ? fallbackQrUrl : primaryQrUrl}
-            onError={() => {
-              if (!useFallbackQr) setUseFallbackQr(true);
-            }}
-            alt={`VietQR ${BANK_NAME} ${BANK_ACCOUNT_NUMBER}`}
-            style={{
-              width: '100%',
-              maxWidth: 250,
-              borderRadius: 12,
-              display: 'block',
-              margin: '0 auto',
-            }}
-          />
-          <div style={{ marginTop: 8, fontSize: 12, fontWeight: 700, color: '#046e6e' }}>
-            {BANK_NAME}
+          alt={`QR thanh toán ${orderCode || ''}`}
+          style={{
+            width: 240,
+            maxWidth: '100%',
+            borderRadius: 10,
+            display: 'block',
+            margin: '0 auto',
+          }}
+        />
+        {qrAmount > 0 && (
+          <div style={{ marginTop: 10, fontSize: 17, fontWeight: 800, color: '#0d9488' }}>
+            {qrAmount.toLocaleString('vi-VN')}₫
           </div>
-        </div>
-
-        <div style={{ display: 'grid', gap: 10 }}>
-          <div style={{ background: '#ffffff', border: '1px solid #d5ebeb', borderRadius: 12, padding: '10px 12px' }}>
-            <div style={{ fontSize: 11.5, color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>
-              {isVi ? 'Ngân hàng & Chủ tài khoản' : 'Bank & Account Name'}
-            </div>
-            <div style={{ fontSize: 14.5, fontWeight: 800, color: '#0f2929', marginTop: 2 }}>
-              {BANK_ACCOUNT_NAME} · MB Bank
-            </div>
-          </div>
-
-          <div
-            style={{
-              background: '#ffffff',
-              border: '1px solid #d5ebeb',
-              borderRadius: 12,
-              padding: '10px 12px',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              gap: 8,
-            }}
-          >
-            <div>
-              <div style={{ fontSize: 11.5, color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>
-                {isVi ? 'Số tài khoản' : 'Account Number'}
-              </div>
-              <div style={{ fontSize: 15.5, fontWeight: 800, color: '#0f766e', marginTop: 2 }}>
-                {BANK_ACCOUNT_NUMBER}
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => handleCopy('account', BANK_ACCOUNT_NUMBER)}
-              style={{
-                padding: '6px 10px',
-                borderRadius: 8,
-                border: '1px solid #99e2e2',
-                background: '#f0fdfa',
-                color: '#0f766e',
-                fontWeight: 700,
-                fontSize: 12,
-                cursor: 'pointer',
-              }}
-            >
-              {copiedKey === 'account' ? '✓ Đã chép' : 'Sao chép'}
-            </button>
-          </div>
-
-          <div
-            style={{
-              background: '#ffffff',
-              border: '1px solid #d5ebeb',
-              borderRadius: 12,
-              padding: '10px 12px',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              gap: 8,
-            }}
-          >
-            <div>
-              <div style={{ fontSize: 11.5, color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>
-                {paymentStatus === 'UNDERPAID'
-                  ? (isVi ? 'Số tiền cần chuyển thêm' : 'Remaining Amount')
-                  : (isVi ? 'Số tiền cần chuyển' : 'Amount')}
-              </div>
-              <div style={{ fontSize: 16, fontWeight: 800, color: '#d97706', marginTop: 2 }}>
-                {qrAmount > 0
-                  ? `${qrAmount.toLocaleString('vi-VN')}₫`
-                  : (isVi ? 'Theo khoảng cách / báo giá' : 'As quoted')}
-              </div>
-            </div>
-            {qrAmount > 0 && (
-              <button
-                type="button"
-                onClick={() => handleCopy('amount', Math.round(qrAmount))}
-                style={{
-                  padding: '6px 10px',
-                  borderRadius: 8,
-                  border: '1px solid #fde68a',
-                  background: '#fffbeb',
-                  color: '#b45309',
-                  fontWeight: 700,
-                  fontSize: 12,
-                  cursor: 'pointer',
-                }}
-              >
-                {copiedKey === 'amount' ? '✓ Đã chép' : 'Sao chép'}
-              </button>
-            )}
-          </div>
-
-          <div
-            style={{
-              background: '#ffffff',
-              border: '1.5px solid #0ab8b8',
-              borderRadius: 12,
-              padding: '10px 12px',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              gap: 8,
-            }}
-          >
-            <div>
-              <div style={{ fontSize: 11.5, color: '#0f766e', fontWeight: 700, textTransform: 'uppercase' }}>
-                {isVi ? 'Nội dung chuyển khoản' : 'Transfer Memo'}
-              </div>
-              <div style={{ fontSize: 16, fontWeight: 800, color: '#0f2929', marginTop: 2, letterSpacing: '0.6px' }}>
-                {transferNote}
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => handleCopy('content', transferNote)}
-              style={{
-                padding: '6px 10px',
-                borderRadius: 8,
-                border: '1px solid #0ab8b8',
-                background: '#0d9488',
-                color: '#ffffff',
-                fontWeight: 700,
-                fontSize: 12,
-                cursor: 'pointer',
-              }}
-            >
-              {copiedKey === 'content' ? '✓ Đã chép' : 'Sao chép'}
-            </button>
-          </div>
-        </div>
+        )}
       </div>
 
-      {feedback && (
+      {underpaidNotice && (
         <div
           style={{
+            maxWidth: 380,
+            margin: '0 auto 12px',
             padding: '9px 12px',
             borderRadius: 10,
-            background: paymentStatus === 'UNDERPAID' ? '#fef3c7' : '#fff7ed',
-            border: paymentStatus === 'UNDERPAID' ? '1px solid #fcd34d' : '1px solid #fed7aa',
+            background: '#fef3c7',
+            border: '1px solid #fcd34d',
             fontSize: 12.5,
-            color: paymentStatus === 'UNDERPAID' ? '#92400e' : '#9a3412',
-            marginBottom: 12,
-            textAlign: 'center',
+            color: '#92400e',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -482,62 +270,54 @@ const PaymentQRPanel = ({
           }}
         >
           <IconAlert size={15} />
-          <span>{feedback}</span>
+          <span>{underpaidNotice}</span>
         </div>
       )}
 
-      <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
-        <button
-          type="button"
-          onClick={handleCheckPayment}
-          disabled={checking}
+      <div style={{ marginBottom: onBookAnother ? 14 : 0 }}>
+        <div
           style={{
             display: 'inline-flex',
             alignItems: 'center',
-            justifyContent: 'center',
-            gap: 7,
-            padding: '11px 22px',
-            borderRadius: 10,
-            border: 'none',
-            background: '#0d9488',
-            color: '#ffffff',
+            gap: 6,
+            padding: '6px 14px',
+            borderRadius: 999,
+            background: '#eef9f9',
+            border: '1px solid #bfe3e3',
+            color: '#046e6e',
+            fontSize: 12.5,
             fontWeight: 700,
-            fontSize: 14,
-            cursor: checking ? 'wait' : 'pointer',
           }}
         >
-          {checking ? (
-            <>
-              <IconSpinner size={15} />
-              <span>{isVi ? 'Đang kiểm tra...' : 'Checking...'}</span>
-            </>
-          ) : (
-            <>
-              <IconCheckCircle size={17} />
-              <span>{isVi ? 'Kiểm tra thanh toán' : 'Verify payment'}</span>
-            </>
-          )}
-        </button>
+          <IconSpinner size={13} />
+          <span>
+            {isVi
+              ? 'Hệ thống sẽ tự động hoàn thành khi chuyển khoản xong...'
+              : 'Waiting — completes automatically once transferred...'}
+          </span>
+        </div>
+      </div>
 
-        {onBookAnother && (
+      {onBookAnother && (
+        <div>
           <button
             type="button"
             onClick={onBookAnother}
             style={{
-              padding: '11px 16px',
+              padding: '8px 16px',
               borderRadius: 10,
               border: '1px solid #cbd5e1',
               background: '#ffffff',
               color: '#475569',
               fontWeight: 600,
-              fontSize: 13.5,
+              fontSize: 13,
               cursor: 'pointer',
             }}
           >
             {isVi ? 'Đặt thêm lịch' : 'Book another'}
           </button>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 };
