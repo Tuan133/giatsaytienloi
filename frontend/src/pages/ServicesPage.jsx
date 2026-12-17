@@ -51,7 +51,7 @@ const defaultServicesVi = [
     nameVi: 'Giặt Ủi Gia Đình',
     descVi: 'Dịch vụ giặt ủi gia đình hoàn hảo cho nhu cầu quần áo hàng ngày. Chúng tôi nhận hàng, giặt, sấy và gấp quần áo gọn gàng với nước giặt thân thiện môi trường. Trả hàng sạch thơm trong 24 giờ.',
     img: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=400&q=80',
-    featuresVi: ['Giặt, sấy & gấp gọn', 'Sản phẩm thân thiện môi trường', 'Trả hàng trong 24 giờ', 'Giao & nhận hàng miễn phí'],
+    featuresVi: ['Giặt, sấy & gấp gọn', 'Sản phẩm thân thiện môi trường', 'Trả hàng trong 24 giờ', 'Giao & nhận hàng tận nơi'],
     iconType: 'domestic'
   },
   {

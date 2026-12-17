@@ -94,7 +94,7 @@ const ContactPage = () => {
                       </svg>
                     ),
                     title: lang === 'vi' ? 'Giao nhận' : 'Delivery',
-                    text: lang === 'vi' ? 'Giao & nhận hàng miễn phí Toàn Sài Gòn' : 'Free pick-up & delivery across Sài Gòn'
+                    text: lang === 'vi' ? 'Giao & nhận hàng tận nơi Toàn Sài Gòn' : 'Doorstep pick-up & delivery across Sài Gòn'
                   },
                 ].map(d => (
                   <div key={d.title} className="contact-detail">

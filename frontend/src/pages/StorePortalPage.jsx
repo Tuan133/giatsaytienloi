@@ -1141,7 +1141,7 @@ const StorePortalPage = () => {
                 {/* Khung giờ & phụ phí */}
                 <div className="spp-form-row" style={{ marginTop: 16 }}>
                   <div className="spp-field">
-                    <label className="spp-label">Khung giờ nhận & trả cố định (Miễn phí ship)</label>
+                    <label className="spp-label">Khung giờ nhận &amp; trả cố định (Giao trong 1 ngày)</label>
                     <input
                       className="spp-input"
                       name="fixedTimeSlot"
