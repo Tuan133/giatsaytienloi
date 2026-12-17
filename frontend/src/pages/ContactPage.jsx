@@ -52,7 +52,12 @@ const ContactPage = () => {
                       </svg>
                     ),
                     title: lang === 'vi' ? 'Điện thoại' : 'Call Us',
-                    text: '0789 958 308 • 0843 511 797'
+                    text: (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                        <a href="tel:0789958308" style={{ color: 'inherit', textDecoration: 'none', fontWeight: 600 }}>0789 958 308</a>
+                        <a href="tel:0843511797" style={{ color: 'inherit', textDecoration: 'none', fontWeight: 600 }}>0843 511 797</a>
+                      </div>
+                    )
                   },
                   {
                     icon: (
@@ -101,7 +106,7 @@ const ContactPage = () => {
                     <div className="contact-detail-icon">{d.icon}</div>
                     <div className="contact-detail-text">
                       <strong>{d.title}</strong>
-                      <span>{d.text}</span>
+                      <div>{d.text}</div>
                     </div>
                   </div>
                 ))}
