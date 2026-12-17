@@ -5,8 +5,11 @@ import { createAccountModel } from './accountModelFactory.js';
  */
 const Shipper = createAccountModel('shippers', () => ({
   phone: '',
+  avatar: '',
+  address: '',
+  vehiclePlate: '',
   role: 'SHIPPER',
-  approvalStatus: 'APPROVED',
+  approvalStatus: 'PENDING',
   isActive: true,
   refreshToken: null,
 }));

@@ -495,7 +495,7 @@ export default function AdminPage() {
         fetchUsers();
       }
     } catch (err) {
-      showToastMsg('Lỗi khi phê duyệt cửa hàng: ' + err.message, 'error');
+      showToastMsg('Lỗi khi phê duyệt tài khoản: ' + err.message, 'error');
     }
   };
 
@@ -507,7 +507,7 @@ export default function AdminPage() {
         fetchUsers();
       }
     } catch (err) {
-      showToastMsg('Lỗi khi từ chối cửa hàng: ' + err.message, 'error');
+      showToastMsg('Lỗi khi từ chối tài khoản: ' + err.message, 'error');
     }
   };
 

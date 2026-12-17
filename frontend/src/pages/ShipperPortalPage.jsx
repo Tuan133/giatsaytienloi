@@ -3,12 +3,14 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { usePublicStores } from '../hooks/usePublicStores';
 import { compressImageFile } from '../utils/imageCompress';
+import { normalizeVNPhone, isValidVNPhone } from '../utils/phone';
 import {
   getShipperBookingsAPI,
   claimShipperBookingAPI,
   updateBookingPhotosAPI,
   updateBookingStatusAPI,
   updateProfileAPI,
+  changePasswordAPI,
 } from '../services/api';
 import {
   IconStore,
@@ -27,6 +29,12 @@ import {
   IconCamera,
   IconMail,
   IconAlert,
+  IconUser,
+  IconLock,
+  IconSave,
+  IconUpload,
+  IconRefresh,
+  IconEdit,
 } from '../components/AppIcons';
 import './ShipperPortalPage.css';
 
@@ -97,11 +105,32 @@ export default function ShipperPortalPage() {
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState('');
-  const [tab, setTab] = useState('all'); // 'all' | 'unclaimed' | 'mine'
+  const [tab, setTab] = useState('all'); // 'all' | 'unclaimed' | 'mine' | 'profile'
   const [storeFilter, setStoreFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [search, setSearch] = useState('');
   const [feedback, setFeedback] = useState(null);
+
+  const [profileForm, setProfileForm] = useState({
+    name: user?.name || '',
+    phone: user?.phone || '',
+    vehiclePlate: user?.vehiclePlate || '',
+    address: user?.address || '',
+    avatar: user?.avatar || '',
+  });
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [pwdForm, setPwdForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
+  const [savingPwd, setSavingPwd] = useState(false);
+
+  useEffect(() => {
+    setProfileForm({
+      name: user?.name || '',
+      phone: user?.phone || '',
+      vehiclePlate: user?.vehiclePlate || '',
+      address: user?.address || '',
+      avatar: user?.avatar || '',
+    });
+  }, [user?.id, user?.name, user?.phone, user?.vehiclePlate, user?.address, user?.avatar]);
 
   const showNotice = (type, text) => {
     setFeedback({ type, text });
@@ -249,14 +278,78 @@ export default function ShipperPortalPage() {
     if (!file) return;
     setSavingAvatar(true);
     try {
-      const dataUrl = await compressImageFile(file, 320, 0.78);
+      const dataUrl = await compressImageFile(file, 360, 0.8);
       const res = await updateProfileAPI({ avatar: dataUrl });
-      if (res?.data) updateUser(res.data);
-      showNotice('ok', 'Đã lưu ảnh đại diện Shipper thẳng lên Firebase (shippers)!');
+      if (res?.data) {
+        updateUser(res.data);
+        setProfileForm((prev) => ({ ...prev, avatar: res.data.avatar || dataUrl }));
+      }
+      showNotice('ok', 'Đã lưu ảnh đại diện Shipper lên hệ thống!');
     } catch (err) {
       showNotice('err', err.message || 'Cập nhật ảnh Shipper thất bại!');
     } finally {
       setSavingAvatar(false);
+    }
+  };
+
+  const handleSaveProfile = async (e) => {
+    e.preventDefault();
+    const cleanName = profileForm.name.trim();
+    if (cleanName.length < 2) {
+      showNotice('err', 'Họ và tên Shipper phải có ít nhất 2 ký tự!');
+      return;
+    }
+    const rawPhone = profileForm.phone.trim();
+    if (!rawPhone || !isValidVNPhone(rawPhone)) {
+      showNotice('err', 'Vui lòng nhập Số điện thoại Việt Nam hợp lệ (VD: 0901234567) để liên hệ giao nhận!');
+      return;
+    }
+    setSavingProfile(true);
+    try {
+      const res = await updateProfileAPI({
+        name: cleanName,
+        phone: normalizeVNPhone(rawPhone),
+        vehiclePlate: profileForm.vehiclePlate.trim(),
+        address: profileForm.address.trim(),
+        avatar: profileForm.avatar || '',
+      });
+      if (res?.data) {
+        updateUser(res.data);
+      }
+      showNotice('ok', 'Đã cập nhật thông tin & hồ sơ Shipper thành công!');
+    } catch (err) {
+      showNotice('err', err.message || 'Cập nhật hồ sơ Shipper thất bại!');
+    } finally {
+      setSavingProfile(false);
+    }
+  };
+
+  const handleChangePassword = async (e) => {
+    e.preventDefault();
+    if (!pwdForm.currentPassword || !pwdForm.newPassword) {
+      showNotice('err', 'Vui lòng nhập mật khẩu hiện tại và mật khẩu mới!');
+      return;
+    }
+    if (pwdForm.newPassword.length < 8) {
+      showNotice('err', 'Mật khẩu mới phải có ít nhất 8 ký tự!');
+      return;
+    }
+    if (pwdForm.newPassword !== pwdForm.confirmPassword) {
+      showNotice('err', 'Mật khẩu xác nhận không khớp!');
+      return;
+    }
+    setSavingPwd(true);
+    try {
+      await changePasswordAPI({
+        currentPassword: pwdForm.currentPassword,
+        newPassword: pwdForm.newPassword,
+      });
+      setPwdForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
+      showNotice('ok', 'Đổi mật khẩu tài khoản Shipper thành công!');
+    } catch (err) {
+      showNotice('err', err.message || 'Đổi mật khẩu thất bại!');
+    } finally {
+      setSavingPwd(false);
     }
   };
 
@@ -324,7 +417,7 @@ export default function ShipperPortalPage() {
             </label>
             <div>
               <div className="shp-eyebrow">Cổng Giao Nhận Shipper • Toàn Hệ Thống</div>
-              <h1 className="shp-title">Xin chào, {user?.name || 'Shipper giatsaytienloi'}</h1>
+              <h1 className="shp-title">Xin chào, {user?.name || 'Shipper'}</h1>
               <div className="shp-meta">
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
                   <IconMail size={14} /> {user?.email}
@@ -334,22 +427,85 @@ export default function ShipperPortalPage() {
                     <IconPhone size={14} /> {user.phone}
                   </span>
                 )}
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                  <IconScooter size={15} /> Đơn khách đặt chuyển thẳng tới bạn ngay lập tức • Tự làm mới mỗi 8s
-                </span>
+                {user?.vehiclePlate && (
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                    <IconScooter size={15} /> {user.vehiclePlate}
+                  </span>
+                )}
+                {user?.address && (
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                    <IconPin size={14} /> {user.address}
+                  </span>
+                )}
               </div>
             </div>
           </div>
 
           <div className="shp-header-actions">
-            <button type="button" className="shp-hbtn" onClick={() => loadBookings()}>
-              ↻ Làm mới đơn
+            <button
+              type="button"
+              className="shp-hbtn"
+              onClick={() => setTab('profile')}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+            >
+              <IconEdit size={14} /> Hồ sơ &amp; Ảnh Shipper
+            </button>
+            <button
+              type="button"
+              className="shp-hbtn"
+              onClick={() => loadBookings()}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+            >
+              <IconRefresh size={14} /> Làm mới đơn
             </button>
             <button type="button" className="shp-hbtn danger" onClick={handleLogout}>
               Đăng xuất
             </button>
           </div>
         </header>
+
+        {(!user?.phone || !user?.vehiclePlate || !user?.address || !user?.avatar) && tab !== 'profile' && (
+          <div
+            style={{
+              background: '#fffbeb',
+              border: '1.5px solid #fde68a',
+              color: '#92400e',
+              borderRadius: 16,
+              padding: '12px 16px',
+              marginBottom: 18,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 12,
+              flexWrap: 'wrap',
+              fontSize: 13.5,
+              fontWeight: 600,
+            }}
+          >
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+              <IconAlert size={16} />
+              <span>
+                Hồ sơ Shipper của bạn chưa đầy đủ (số điện thoại, phương tiện/biển số, khu vực hoạt động hoặc ảnh đại diện). Hãy tự nhập thông tin để thuận tiện nhận và giao đơn!
+              </span>
+            </span>
+            <button
+              type="button"
+              onClick={() => setTab('profile')}
+              style={{
+                border: 'none',
+                borderRadius: 10,
+                background: '#d97706',
+                color: '#ffffff',
+                padding: '7px 14px',
+                fontWeight: 700,
+                fontSize: 13,
+                cursor: 'pointer',
+              }}
+            >
+              Tự nhập thông tin ngay
+            </button>
+          </div>
+        )}
 
         {/* KPIs */}
         <section className="shp-kpis">
@@ -404,8 +560,293 @@ export default function ShipperPortalPage() {
             >
               Đơn tôi đã nhận ({bookings.filter((b) => b.shipperId === user?.id).length})
             </button>
+            <button
+              type="button"
+              className={`shp-tab${tab === 'profile' ? ' active' : ''}`}
+              onClick={() => setTab('profile')}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+            >
+              <IconUser size={14} /> Hồ sơ &amp; Thông tin Shipper
+            </button>
           </div>
 
+          {tab === 'profile' ? (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 20, paddingTop: 6 }}>
+              <form
+                onSubmit={handleSaveProfile}
+                style={{
+                  background: '#f8fefe',
+                  border: '1px solid #d5ebeb',
+                  borderRadius: 18,
+                  padding: '20px 18px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 14,
+                }}
+              >
+                <div>
+                  <h3 style={{ margin: '0 0 4px', fontSize: 16.5, color: '#073a3a', display: 'flex', alignItems: 'center', gap: 7 }}>
+                    <IconUser size={17} /> Thông tin &amp; Ảnh đại diện Shipper
+                  </h3>
+                  <p style={{ margin: 0, fontSize: 12.5, color: '#527373' }}>
+                    Tự nhập thông tin thực tế và tải ảnh của bạn lên để hiển thị cho khách hàng khi bạn nhận đơn.
+                  </p>
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+                  <div
+                    style={{
+                      width: 72,
+                      height: 72,
+                      borderRadius: 18,
+                      overflow: 'hidden',
+                      border: '1.5px dashed #80d8d8',
+                      background: '#e6f6f6',
+                      color: '#069494',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontSize: 12,
+                      fontWeight: 700,
+                      textAlign: 'center',
+                      flexShrink: 0,
+                    }}
+                  >
+                    {profileForm.avatar ? (
+                      <img src={profileForm.avatar} alt="Ảnh Shipper" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                    ) : (
+                      <span>Chưa có ảnh</span>
+                    )}
+                  </div>
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    <label
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 6,
+                        padding: '8px 14px',
+                        borderRadius: 10,
+                        background: '#069494',
+                        color: '#ffffff',
+                        fontSize: 13,
+                        fontWeight: 700,
+                        cursor: savingAvatar ? 'wait' : 'pointer',
+                      }}
+                    >
+                      <input
+                        type="file"
+                        accept="image/*"
+                        hidden
+                        disabled={savingAvatar}
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          e.target.value = '';
+                          handleShipperAvatar(f);
+                        }}
+                      />
+                      <IconUpload size={14} />
+                      <span>{savingAvatar ? 'Đang tải...' : 'Tải ảnh từ máy'}</span>
+                    </label>
+                    {profileForm.avatar && (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          setProfileForm((p) => ({ ...p, avatar: '' }));
+                          try {
+                            const res = await updateProfileAPI({ avatar: '' });
+                            if (res?.data) updateUser(res.data);
+                            showNotice('ok', 'Đã xoá ảnh đại diện.');
+                          } catch {
+                            /* ignore */
+                          }
+                        }}
+                        style={{
+                          padding: '8px 12px',
+                          borderRadius: 10,
+                          border: '1px solid #fecaca',
+                          background: '#fff1f2',
+                          color: '#be123c',
+                          fontSize: 12.5,
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        Xoá ảnh
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: 12.5, fontWeight: 700, color: '#0f2929', marginBottom: 5 }}>
+                    Họ và tên Shipper *
+                  </label>
+                  <input
+                    type="text"
+                    className="shp-input"
+                    style={{ width: '100%' }}
+                    value={profileForm.name}
+                    onChange={(e) => setProfileForm((p) => ({ ...p, name: e.target.value }))}
+                    placeholder="Nhập họ và tên của bạn"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: 12.5, fontWeight: 700, color: '#0f2929', marginBottom: 5 }}>
+                    Số điện thoại liên hệ giao nhận *
+                  </label>
+                  <input
+                    type="tel"
+                    className="shp-input"
+                    style={{ width: '100%' }}
+                    value={profileForm.phone}
+                    onChange={(e) => setProfileForm((p) => ({ ...p, phone: e.target.value }))}
+                    placeholder="Nhập số điện thoại của bạn (VD: 0901234567)"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: 12.5, fontWeight: 700, color: '#0f2929', marginBottom: 5 }}>
+                    Phương tiện &amp; Biển số xe
+                  </label>
+                  <input
+                    type="text"
+                    className="shp-input"
+                    style={{ width: '100%' }}
+                    value={profileForm.vehiclePlate}
+                    onChange={(e) => setProfileForm((p) => ({ ...p, vehiclePlate: e.target.value }))}
+                    placeholder="Tự nhập phương tiện & biển số (VD: Honda Wave • 59X1-123.45)"
+                  />
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: 12.5, fontWeight: 700, color: '#0f2929', marginBottom: 5 }}>
+                    Khu vực hoạt động / Địa chỉ
+                  </label>
+                  <input
+                    type="text"
+                    className="shp-input"
+                    style={{ width: '100%' }}
+                    value={profileForm.address}
+                    onChange={(e) => setProfileForm((p) => ({ ...p, address: e.target.value }))}
+                    placeholder="Tự nhập khu vực nhận giao đơn (VD: Quận 1, Quận 3, Bình Thạnh...)"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={savingProfile}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 7,
+                    padding: '11px 18px',
+                    borderRadius: 12,
+                    border: 'none',
+                    background: '#069494',
+                    color: '#ffffff',
+                    fontWeight: 700,
+                    fontSize: 14,
+                    cursor: savingProfile ? 'wait' : 'pointer',
+                  }}
+                >
+                  <IconSave size={15} />
+                  <span>{savingProfile ? 'Đang lưu hồ sơ...' : 'Lưu thông tin Shipper'}</span>
+                </button>
+              </form>
+
+              <form
+                onSubmit={handleChangePassword}
+                style={{
+                  background: '#f8fefe',
+                  border: '1px solid #d5ebeb',
+                  borderRadius: 18,
+                  padding: '20px 18px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 14,
+                  alignSelf: 'start',
+                }}
+              >
+                <div>
+                  <h3 style={{ margin: '0 0 4px', fontSize: 16.5, color: '#073a3a', display: 'flex', alignItems: 'center', gap: 7 }}>
+                    <IconLock size={17} /> Bảo mật &amp; Đổi mật khẩu
+                  </h3>
+                  <p style={{ margin: 0, fontSize: 12.5, color: '#527373' }}>
+                    Email đăng nhập: <strong>{user?.email}</strong>
+                  </p>
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: 12.5, fontWeight: 700, color: '#0f2929', marginBottom: 5 }}>
+                    Mật khẩu hiện tại *
+                  </label>
+                  <input
+                    type="password"
+                    className="shp-input"
+                    style={{ width: '100%' }}
+                    value={pwdForm.currentPassword}
+                    onChange={(e) => setPwdForm((p) => ({ ...p, currentPassword: e.target.value }))}
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: 12.5, fontWeight: 700, color: '#0f2929', marginBottom: 5 }}>
+                    Mật khẩu mới * (tối thiểu 8 ký tự)
+                  </label>
+                  <input
+                    type="password"
+                    className="shp-input"
+                    style={{ width: '100%' }}
+                    value={pwdForm.newPassword}
+                    onChange={(e) => setPwdForm((p) => ({ ...p, newPassword: e.target.value }))}
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: 12.5, fontWeight: 700, color: '#0f2929', marginBottom: 5 }}>
+                    Xác nhận mật khẩu mới *
+                  </label>
+                  <input
+                    type="password"
+                    className="shp-input"
+                    style={{ width: '100%' }}
+                    value={pwdForm.confirmPassword}
+                    onChange={(e) => setPwdForm((p) => ({ ...p, confirmPassword: e.target.value }))}
+                    required
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={savingPwd}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 7,
+                    padding: '11px 18px',
+                    borderRadius: 12,
+                    border: 'none',
+                    background: '#046e6e',
+                    color: '#ffffff',
+                    fontWeight: 700,
+                    fontSize: 14,
+                    cursor: savingPwd ? 'wait' : 'pointer',
+                  }}
+                >
+                  <IconLock size={15} />
+                  <span>{savingPwd ? 'Đang cập nhật...' : 'Cập nhật mật khẩu'}</span>
+                </button>
+              </form>
+            </div>
+          ) : (
+            <>
           <div className="shp-filters">
             <input
               type="text"
@@ -684,6 +1125,8 @@ export default function ShipperPortalPage() {
                 );
               })}
             </div>
+          )}
+            </>
           )}
         </section>
       </div>

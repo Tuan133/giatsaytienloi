@@ -351,6 +351,9 @@ const buildUserPayload = (user) => {
   if (user.role === 'STORE') {
     return { ...base, ...buildStoreProfile(user) };
   }
+  if (user.role === 'SHIPPER') {
+    return { ...base, vehiclePlate: user.vehiclePlate || '' };
+  }
   return base;
 };
 
@@ -764,7 +767,7 @@ app.get('/api/auth/me', protect, async (req, res, next) => {
  */
 app.put('/api/auth/me', protect, async (req, res, next) => {
   try {
-    const { name, phone, avatar, address, gender, birthday } = req.body || {};
+    const { name, phone, avatar, address, gender, birthday, vehiclePlate } = req.body || {};
     const updateData = {};
 
     if (typeof name === 'string') {
@@ -804,6 +807,10 @@ app.put('/api/auth/me', protect, async (req, res, next) => {
 
     if (typeof address === 'string') {
       updateData.address = address.trim().slice(0, 250);
+    }
+
+    if (typeof vehiclePlate === 'string') {
+      updateData.vehiclePlate = vehiclePlate.trim().slice(0, 80);
     }
 
     if (typeof gender === 'string') {
@@ -1038,11 +1045,16 @@ app.patch('/api/admin/users/:id/approve', protect, authorize('ADMIN'), async (re
     user.approvalStatus = 'APPROVED';
     user.isActive = true;
     await user.save({ validateBeforeSave: false });
-    invalidatePublicStoresCache();
+    if (user.role === 'STORE') invalidatePublicStoresCache();
+
+    const approvedLabel =
+      user.role === 'SHIPPER'
+        ? `tài khoản Shipper ${user.name}`
+        : `cửa hàng ${user.storeName || user.name}`;
 
     res.json({
       success: true,
-      message: `Đã phê duyệt cửa hàng ${user.storeName || user.name}!`,
+      message: `Đã phê duyệt ${approvedLabel}!`,
       data: buildUserPayload(user),
     });
   } catch (error) {
@@ -1052,7 +1064,7 @@ app.patch('/api/admin/users/:id/approve', protect, authorize('ADMIN'), async (re
 
 /**
  * PATCH /api/admin/users/:id/reject
- * Admin từ chối tài khoản cửa hàng đăng ký mới
+ * Admin từ chối tài khoản cửa hàng / shipper đăng ký mới
  * Protected - ADMIN only
  */
 app.patch('/api/admin/users/:id/reject', protect, authorize('ADMIN'), async (req, res, next) => {
@@ -1062,11 +1074,16 @@ app.patch('/api/admin/users/:id/reject', protect, authorize('ADMIN'), async (req
 
     user.approvalStatus = 'REJECTED';
     await user.save({ validateBeforeSave: false });
-    invalidatePublicStoresCache();
+    if (user.role === 'STORE') invalidatePublicStoresCache();
+
+    const rejectedLabel =
+      user.role === 'SHIPPER'
+        ? `tài khoản Shipper ${user.name}`
+        : `cửa hàng ${user.storeName || user.name}`;
 
     res.json({
       success: true,
-      message: `Đã từ chối cửa hàng ${user.storeName || user.name}.`,
+      message: `Đã từ chối ${rejectedLabel}.`,
       data: buildUserPayload(user),
     });
   } catch (error) {
@@ -1668,6 +1685,13 @@ app.put('/api/bookings/:id/status', protect, authorize('ADMIN', 'STAFF', 'SHIPPE
       return res.status(400).json({ success: false, message: 'Trạng thái không hợp lệ!' });
     }
 
+    if (req.user.role === 'SHIPPER' && (!req.user.phone || !String(req.user.phone).trim())) {
+      return res.status(400).json({
+        success: false,
+        message: 'Vui lòng cập nhật Số điện thoại liên hệ trong mục "Hồ sơ Shipper" trước khi nhận đơn!',
+      });
+    }
+
     const existing = await Booking.findById(req.params.id);
     if (!existing) return res.status(404).json({ success: false, message: 'Không tìm thấy đơn hàng!' });
     if (existing.status === 'CANCELLED') {
@@ -1718,6 +1742,13 @@ app.put('/api/bookings/:id/status', protect, authorize('ADMIN', 'STAFF', 'SHIPPE
 app.put('/api/bookings/:id/photos', protect, authorize('ADMIN', 'STAFF', 'SHIPPER'), async (req, res, next) => {
   try {
     const { pickupPhoto, storeArrivalPhoto } = req.body || {};
+    if (req.user.role === 'SHIPPER' && (!req.user.phone || !String(req.user.phone).trim())) {
+      return res.status(400).json({
+        success: false,
+        message: 'Vui lòng cập nhật Số điện thoại liên hệ trong mục "Hồ sơ Shipper" trước khi nhận đơn!',
+      });
+    }
+
     const existing = await Booking.findById(req.params.id);
     if (!existing) return res.status(404).json({ success: false, message: 'Không tìm thấy đơn hàng!' });
     if (existing.status === 'CANCELLED') {
@@ -1897,6 +1928,13 @@ app.get('/api/shipper/bookings', protect, authorize('SHIPPER', 'ADMIN'), async (
  */
 app.post('/api/shipper/bookings/:id/claim', protect, authorize('SHIPPER'), async (req, res, next) => {
   try {
+    if (req.user.role === 'SHIPPER' && (!req.user.phone || !String(req.user.phone).trim())) {
+      return res.status(400).json({
+        success: false,
+        message: 'Vui lòng cập nhật Số điện thoại liên hệ trong mục "Hồ sơ Shipper" trước khi nhận đơn!',
+      });
+    }
+
     const existing = await Booking.findById(req.params.id);
     if (!existing) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy đơn hàng!' });

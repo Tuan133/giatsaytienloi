@@ -132,13 +132,10 @@ const RegisterPage = () => {
       if (res?.pendingApproval) {
         setSuccess(
           form.accountType === 'SHIPPER'
-            ? 'Đăng ký tài khoản Shipper thành công! Tài khoản của bạn đang chờ Admin phê duyệt để nhận đơn.'
-            : 'Đăng ký cửa hàng thành công! Tài khoản của bạn đang chờ Admin phê duyệt để hoạt động.'
+            ? 'Đăng ký tài khoản Shipper thành công! Tài khoản đang chờ Admin phê duyệt trước khi có thể đăng nhập và hoạt động.'
+            : 'Đăng ký cửa hàng thành công! Tài khoản đang chờ Admin phê duyệt trước khi có thể đăng nhập và hoạt động.'
         );
-        setTimeout(() => navigate('/login', { state: location.state, replace: true }), 2200);
-      } else if (form.accountType === 'SHIPPER') {
-        setSuccess('Đăng ký tài khoản Shipper thành công! Đang chuyển tới cổng giao nhận...');
-        setTimeout(() => navigate('/shipper-portal', { replace: true }), 1200);
+        setTimeout(() => navigate('/login', { state: location.state, replace: true }), 2400);
       } else {
         setSuccess('Tạo tài khoản thành công! Đang chuyển hướng về trang chủ...');
         setTimeout(() => navigate('/', { replace: true }), 1200);
@@ -286,37 +283,41 @@ const RegisterPage = () => {
 
           <div style={{
             display: 'flex', alignItems: 'flex-start', gap: 10,
-            background: form.accountType === 'STORE' ? '#fffbeb' : 'linear-gradient(135deg, #e0f5f5, #f0fbfb)',
-            border: form.accountType === 'STORE' ? '1px solid #fde68a' : '1px solid #b3e0e0',
+            background: (form.accountType === 'STORE' || form.accountType === 'SHIPPER') ? '#fffbeb' : 'linear-gradient(135deg, #e0f5f5, #f0fbfb)',
+            border: (form.accountType === 'STORE' || form.accountType === 'SHIPPER') ? '1px solid #fde68a' : '1px solid #b3e0e0',
             borderRadius: 10,
             padding: '12px 14px',
             marginBottom: 22,
           }}>
             <div style={{
               width: 32, height: 32, minWidth: 32,
-              background: form.accountType === 'STORE' ? '#d97706' : 'linear-gradient(135deg, #069494, #046e6e)',
+              background: (form.accountType === 'STORE' || form.accountType === 'SHIPPER') ? '#d97706' : 'linear-gradient(135deg, #069494, #046e6e)',
               borderRadius: 8,
               display: 'flex', alignItems: 'center', justifyContent: 'center',
             }}>
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                {form.accountType === 'STORE'
-                  ? <><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></>
-                  : <><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></>}
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+                {form.accountType === 'STORE' ? (
+                  <><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></>
+                ) : form.accountType === 'SHIPPER' ? (
+                  <><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="18" cy="17.5" r="2.5"/><path d="M9 17.5h5.5l2-7h2M13 6h3.5l1.5 4.5M5 12h7l1.5 5.5"/></>
+                ) : (
+                  <><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></>
+                )}
               </svg>
             </div>
             <div>
-              <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: form.accountType === 'STORE' ? '#92400e' : '#046e6e' }}>
+              <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: (form.accountType === 'STORE' || form.accountType === 'SHIPPER') ? '#92400e' : '#046e6e' }}>
                 {form.accountType === 'STORE'
                   ? 'Đăng ký đối tác Cửa hàng'
                   : form.accountType === 'SHIPPER'
-                  ? 'Tài khoản Shipper giao nhận'
+                  ? 'Đăng ký đối tác Shipper giao nhận'
                   : 'Tài khoản Khách hàng'}
               </p>
-              <p style={{ margin: '2px 0 0', fontSize: 12, color: form.accountType === 'STORE' ? '#92400e' : '#4a7272', lineHeight: 1.5 }}>
+              <p style={{ margin: '2px 0 0', fontSize: 12, color: (form.accountType === 'STORE' || form.accountType === 'SHIPPER') ? '#92400e' : '#4a7272', lineHeight: 1.5 }}>
                 {form.accountType === 'STORE'
                   ? <>Tài khoản cửa hàng đăng ký mới cần được <strong>Admin phê duyệt</strong> trước khi có thể đăng nhập và hoạt động.</>
                   : form.accountType === 'SHIPPER'
-                  ? <>Nhận đơn từ mọi cửa hàng, gửi thông báo cho khách và chụp ảnh xác nhận lấy/giao hàng trực tiếp.</>
+                  ? <>Tài khoản Shipper đăng ký mới cần được <strong>Admin phê duyệt</strong> trước khi có thể đăng nhập, cập nhật hồ sơ và nhận đơn giao nhận.</>
                   : <>Đặt lịch giặt sấy, theo dõi tiến độ đơn và tự động điền thông tin khi đặt hàng.</>}
               </p>
             </div>
@@ -499,7 +500,7 @@ const RegisterPage = () => {
                   id="reg-password"
                   type={showPwd ? 'text' : 'password'}
                   name="password"
-                  placeholder="Tối thiểu 6 ký tự"
+                  placeholder="Tối thiểu 8 ký tự"
                   value={form.password}
                   onChange={handleChange}
                   onFocus={() => setFocusField('password')}
@@ -667,7 +668,13 @@ const RegisterPage = () => {
                   }} />
                   Đang tạo tài khoản...
                 </>
-              ) : success ? '✓ Đã tạo thành công!' : 'Tạo Tài Khoản Khách Hàng'}
+              ) : success
+                ? '✓ Đã gửi đăng ký thành công!'
+                : form.accountType === 'STORE'
+                ? 'Đăng Ký Cửa Hàng (Chờ Admin Duyệt)'
+                : form.accountType === 'SHIPPER'
+                ? 'Đăng Ký Shipper (Chờ Admin Duyệt)'
+                : 'Tạo Tài Khoản Khách Hàng'}
             </button>
           </form>
         </div>
