@@ -29,6 +29,7 @@ import {
   IconBan,
   IconBolt,
   IconClock,
+  IconStore,
 } from '../components/AppIcons';
 import './StorePage.css';
 
@@ -894,7 +895,10 @@ const StorePage = () => {
   return (
     <main className="store-page">
       {/* ===== HERO ===== */}
-      <section className="sp-hero" style={{ backgroundImage: `url(${store.img})` }}>
+      <section
+        className="sp-hero"
+        style={store.img ? { backgroundImage: `url(${store.img})` } : undefined}
+      >
         <div className="sp-hero-overlay" />
         <div className="sp-container sp-hero-inner">
           <button type="button" className="sp-back" onClick={() => navigate(-1)}>
@@ -903,10 +907,13 @@ const StorePage = () => {
           <span className="sp-eyebrow">{isVi ? 'Chi nhánh giatsaytienloi' : 'giatsaytienloi Store'}</span>
           <h1 className="sp-title">{name}</h1>
           <div className="sp-hero-meta">
-            <span className="sp-chip sp-chip-star">★ {store.rating} · {store.reviewsCount} {isVi ? 'đánh giá' : 'reviews'}</span>
-            <span className="sp-chip">{Ic.pin}{area}</span>
+            <span className="sp-chip sp-chip-star">
+              ★ {store.rating ?? (isVi ? 'Mới' : 'New')} · {store.reviewsCount || 0} {isVi ? 'đánh giá' : 'reviews'}
+            </span>
+            {area && <span className="sp-chip">{Ic.pin}{area}</span>}
             <span className="sp-chip sp-chip-open" style={!isStoreOpen ? { color: '#fde68a' } : undefined}>
-              ● {isStoreOpen ? (isVi ? 'Đang mở cửa' : 'Open now') : (isVi ? 'Đang tạm nghỉ' : 'Temporarily closed')} · {store.hours}
+              ● {isStoreOpen ? (isVi ? 'Đang mở cửa' : 'Open now') : (isVi ? 'Đang tạm nghỉ' : 'Temporarily closed')}
+              {store.hours ? ` · ${store.hours}` : ''}
             </span>
           </div>
         </div>
@@ -923,18 +930,26 @@ const StorePage = () => {
               </p>
             )}
             <ul className="sp-list">
-              <li><span className="sp-ic">{Ic.pin}</span><div><small>{isVi ? 'Địa chỉ' : 'Address'}</small><strong>{store.address}</strong></div></li>
-              <li><span className="sp-ic">{Ic.clock}</span><div><small>{isVi ? 'Giờ mở cửa' : 'Opening hours'}</small><strong>{store.hours} ({isVi ? 'tất cả các ngày' : 'every day'})</strong></div></li>
-              <li><span className="sp-ic">{Ic.phone}</span><div><small>Hotline</small><a href={telHref(store.phone)}><strong>{store.phone}</strong></a></div></li>
+              <li><span className="sp-ic">{Ic.pin}</span><div><small>{isVi ? 'Địa chỉ' : 'Address'}</small><strong>{store.address || '—'}</strong></div></li>
+              {store.hours && (
+                <li><span className="sp-ic">{Ic.clock}</span><div><small>{isVi ? 'Giờ mở cửa' : 'Opening hours'}</small><strong>{store.hours} ({isVi ? 'tất cả các ngày' : 'every day'})</strong></div></li>
+              )}
+              {store.phone && (
+                <li><span className="sp-ic">{Ic.phone}</span><div><small>Hotline</small><a href={telHref(store.phone)}><strong>{store.phone}</strong></a></div></li>
+              )}
               {store.email && (
                 <li><span className="sp-ic">{Ic.chat}</span><div><small>Email</small><a href={`mailto:${store.email}`}><strong>{store.email}</strong></a></div></li>
               )}
             </ul>
 
-            <h3 className="sp-h3">{isVi ? 'Dịch vụ nổi bật' : 'Featured services'}</h3>
-            <div className="sp-tags">
-              {(isVi ? store.servicesVi : store.servicesEn).map((s) => <span key={s} className="sp-tag">✓ {s}</span>)}
-            </div>
+            {(isVi ? store.servicesVi : store.servicesEn)?.length > 0 && (
+              <>
+                <h3 className="sp-h3">{isVi ? 'Dịch vụ nổi bật' : 'Featured services'}</h3>
+                <div className="sp-tags">
+                  {(isVi ? store.servicesVi : store.servicesEn).map((s) => <span key={s} className="sp-tag">✓ {s}</span>)}
+                </div>
+              </>
+            )}
           </div>
 
           <div className="sp-card sp-map-card">
@@ -1627,7 +1642,7 @@ const StorePage = () => {
             </p>
           </div>
           <span className="srv-summary-pill">
-            ★ {reviewMeta.averageRating ?? store.rating} · {reviewMeta.count || store.reviewsCount || 0}{' '}
+            ★ {reviewMeta.averageRating ?? store.rating ?? (isVi ? 'Mới' : 'New')} · {reviewMeta.count || store.reviewsCount || 0}{' '}
             {isVi ? 'đánh giá' : 'reviews'}
           </span>
         </div>
@@ -1758,12 +1773,30 @@ const StorePage = () => {
             const otherDist = formatDistance(s.distanceKm);
             return (
               <Link key={s.id} to={`/stores/${s.id}`} className="sp-other">
-                <img src={s.img} alt={isVi ? s.name : s.nameEn} loading="lazy" />
+                {s.img ? (
+                  <img src={s.img} alt={isVi ? s.name : s.nameEn} loading="lazy" />
+                ) : (
+                  <div
+                    style={{
+                      width: 68,
+                      height: 68,
+                      borderRadius: 12,
+                      flexShrink: 0,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      background: '#e6f6f6',
+                      color: '#069494',
+                    }}
+                  >
+                    <IconStore size={24} />
+                  </div>
+                )}
                 <div>
                   <strong>{isVi ? s.name : s.nameEn}</strong>
-                  <span>{isVi ? s.area : s.areaEn}</span>
+                  <span>{(isVi ? s.area : s.areaEn) || s.address}</span>
                   <em>
-                    ★ {s.rating}
+                    ★ {s.rating ?? (isVi ? 'Mới' : 'New')}
                     {otherDist ? ` • ${otherDist}` : ''}
                   </em>
                 </div>

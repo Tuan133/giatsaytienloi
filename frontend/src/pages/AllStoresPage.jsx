@@ -5,7 +5,7 @@ import { useUserLocation } from '../context/LocationContext';
 import { enrichAndSortStoresByDistance, formatDistance } from '../data/stores';
 import { SERVICE_FILTERS, storeSupportsService } from '../data/serviceFilters';
 import { usePublicStores } from '../hooks/usePublicStores';
-import { IconPin, IconAlert } from '../components/AppIcons';
+import { IconPin, IconAlert, IconStore } from '../components/AppIcons';
 import './AllStoresPage.css';
 
 const AllStoresPage = () => {
@@ -270,7 +270,29 @@ const AllStoresPage = () => {
                   }}
                 >
                   <div className="asp-card-media">
-                    <img src={store.img} alt={storeName} loading="lazy" />
+                    {store.img ? (
+                      <img src={store.img} alt={storeName} loading="lazy" />
+                    ) : (
+                      <div
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          minHeight: 190,
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: 8,
+                          background: 'linear-gradient(135deg, #e6f6f6 0%, #f3fbfb 100%)',
+                          color: '#4c7676',
+                          fontSize: 13,
+                          fontWeight: 700,
+                        }}
+                      >
+                        <IconStore size={30} />
+                        <span>{isVi ? 'Chưa cập nhật ảnh' : 'No store photo yet'}</span>
+                      </div>
+                    )}
                     <span
                       className="asp-card-badge"
                       style={store.isOpen === false ? { background: '#fef3c7', color: '#b45309' } : undefined}
@@ -315,11 +337,15 @@ const AllStoresPage = () => {
                       <div className="asp-card-meta">
                         <span className="asp-rating">
                           <span className="asp-star">★</span>
-                          <strong>{store.rating}</strong>
-                          <small>({store.reviewsCount})</small>
+                          <strong>{store.rating ?? (isVi ? 'Mới' : 'New')}</strong>
+                          {store.reviewsCount > 0 && <small>({store.reviewsCount})</small>}
                         </span>
-                        <span className="asp-dot">•</span>
-                        <span className="asp-hours">{store.hours}</span>
+                        {store.hours && (
+                          <>
+                            <span className="asp-dot">•</span>
+                            <span className="asp-hours">{store.hours}</span>
+                          </>
+                        )}
                       </div>
 
                       <span className="asp-cta">

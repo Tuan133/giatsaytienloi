@@ -185,34 +185,28 @@ export const mergeApprovedStores = (apiStores = []) => {
     };
   });
 
-  const dynamic = Array.from(apiById.values()).map((s, idx) => ({
+  const dynamic = Array.from(apiById.values()).map((s) => ({
     id: s.storeId,
-    name: s.storeName || 'giatsaytienloi Partner',
-    nameEn: s.storeNameEn || s.storeName || 'giatsaytienloi Partner',
-    area: s.storeArea || s.storeAddress || 'TP. Hồ Chí Minh',
-    areaEn: s.storeAreaEn || s.storeArea || s.storeAddress || 'Ho Chi Minh City',
-    address: s.storeAddress || 'TP. Hồ Chí Minh',
+    name: s.storeName || '',
+    nameEn: s.storeNameEn || s.storeName || '',
+    area: s.storeArea || '',
+    areaEn: s.storeAreaEn || s.storeArea || '',
+    address: s.storeAddress || '',
     lat: typeof s.storeLat === 'number' && !Number.isNaN(s.storeLat) ? s.storeLat : null,
     lng: typeof s.storeLng === 'number' && !Number.isNaN(s.storeLng) ? s.storeLng : null,
-    phone: s.phone || '0789 958 308',
+    phone: s.phone || '',
     email: s.storeEmail || '',
-    hours: s.storeHours || '07:00 - 22:00',
+    hours: s.storeHours || '',
     desc: s.storeDesc || '',
     descEn: s.storeDescEn || '',
-    servicesVi:
-      Array.isArray(s.servicesVi) && s.servicesVi.length > 0
-        ? s.servicesVi
-        : ['Giặt sấy thông minh', 'Giặt hấp cao cấp', 'Giao nhận tận nơi'],
-    servicesEn:
-      Array.isArray(s.servicesEn) && s.servicesEn.length > 0
-        ? s.servicesEn
-        : ['Smart Wash & Dry', 'Premium Dry Clean', 'Doorstep Delivery'],
-    img: s.storeImg || GALLERY_POOL[idx % GALLERY_POOL.length],
+    servicesVi: Array.isArray(s.servicesVi) ? s.servicesVi : [],
+    servicesEn: Array.isArray(s.servicesEn) ? s.servicesEn : [],
+    img: s.storeImg || '',
     gallery: Array.isArray(s.storeGallery) && s.storeGallery.length > 0 ? s.storeGallery : undefined,
-    enabledServiceTypes: Array.isArray(s.enabledServiceTypes) && s.enabledServiceTypes.length > 0 ? s.enabledServiceTypes : undefined,
+    enabledServiceTypes: Array.isArray(s.enabledServiceTypes) ? s.enabledServiceTypes : [],
     fixedTimeSlot: s.fixedTimeSlot || undefined,
     expressFee: typeof s.expressFee === 'number' ? s.expressFee : undefined,
-    rating: typeof s.rating === 'number' && s.rating > 0 ? s.rating : 5.0,
+    rating: typeof s.rating === 'number' && s.rating > 0 ? s.rating : null,
     reviewsCount: typeof s.reviewsCount === 'number' ? s.reviewsCount : 0,
     isOpen: s.isOpen !== false,
   }));
@@ -232,6 +226,9 @@ const GALLERY_POOL = [
 export const getStoreGallery = (store) => {
   if (!store) return [];
   if (Array.isArray(store.gallery) && store.gallery.length > 0) return store.gallery;
+  if (!store.img) return [];
+  const isBaseStore = STORES.some((b) => b.id === store.id);
+  if (!isBaseStore) return [store.img];
   const extras = GALLERY_POOL.filter((url) => !url.startsWith(store.img.split('?')[0])).slice(0, 3);
   return [store.img, ...extras];
 };

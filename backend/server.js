@@ -327,7 +327,7 @@ const buildStoreProfile = (user) => ({
   servicesEn: Array.isArray(user.servicesEn) ? user.servicesEn : [],
   enabledServiceTypes: Array.isArray(user.enabledServiceTypes) ? user.enabledServiceTypes : [],
   fixedTimeSlot: user.fixedTimeSlot || '',
-  expressFee: typeof user.expressFee === 'number' ? user.expressFee : 30000,
+  expressFee: typeof user.expressFee === 'number' ? user.expressFee : null,
   rating: typeof user.rating === 'number' ? user.rating : null,
   reviewsCount: typeof user.reviewsCount === 'number' ? user.reviewsCount : 0,
   isOpen: user.isOpen !== false,
@@ -2356,13 +2356,16 @@ app.put('/api/store/profile', protect, authorize('STORE'), async (req, res, next
 
     const allowedServiceIds = ['clothes', 'shoes', 'bedding', 'dryclean', 'ironing', 'express'];
     if (Array.isArray(body.enabledServiceTypes)) {
-      const filtered = body.enabledServiceTypes.filter((id) => allowedServiceIds.includes(id));
-      updateData.enabledServiceTypes = filtered.length > 0 ? filtered : ['clothes'];
+      updateData.enabledServiceTypes = body.enabledServiceTypes.filter((id) => allowedServiceIds.includes(id));
     }
 
     if (body.expressFee !== undefined) {
-      const fee = Math.max(0, Math.min(1000000, Number(body.expressFee) || 0));
-      updateData.expressFee = Math.round(fee);
+      if (body.expressFee === '' || body.expressFee === null) {
+        updateData.expressFee = null;
+      } else {
+        const fee = Math.max(0, Math.min(1000000, Number(body.expressFee) || 0));
+        updateData.expressFee = Math.round(fee);
+      }
     }
 
     if (typeof body.isOpen === 'boolean') {

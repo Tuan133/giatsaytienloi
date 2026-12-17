@@ -28,43 +28,41 @@ const BOOKING_SERVICE_CATEGORIES = [
   { id: 'express', label: 'Giặt nhanh 2 giờ', desc: 'Xử lý & giao siêu tốc' },
 ];
 
-const DEFAULT_COVER = 'https://images.unsplash.com/photo-1545173168-9f1947eebb7f?w=800&auto=format&fit=crop&q=80';
-
 const buildInitialFormFromData = (profile, fallbackStore) => {
   const baseGallery = fallbackStore ? getStoreGallery(fallbackStore) : [];
   return {
     name: profile?.name || '',
     phone: profile?.phone || fallbackStore?.phone || '',
     storeName: profile?.storeName || fallbackStore?.name || '',
-    storeNameEn: profile?.storeNameEn || fallbackStore?.nameEn || profile?.storeName || '',
-    storeArea: profile?.storeArea || fallbackStore?.area || 'TP. Hồ Chí Minh',
-    storeAreaEn: profile?.storeAreaEn || fallbackStore?.areaEn || 'Ho Chi Minh City',
+    storeNameEn: profile?.storeNameEn || fallbackStore?.nameEn || '',
+    storeArea: profile?.storeArea || fallbackStore?.area || '',
+    storeAreaEn: profile?.storeAreaEn || fallbackStore?.areaEn || '',
     storeAddress: profile?.storeAddress || fallbackStore?.address || '',
     storeLat: typeof profile?.storeLat === 'number' ? profile.storeLat : fallbackStore?.lat ?? '',
     storeLng: typeof profile?.storeLng === 'number' ? profile.storeLng : fallbackStore?.lng ?? '',
-    storeEmail: profile?.storeEmail || profile?.email || '',
-    storeHours: profile?.storeHours || fallbackStore?.hours || '07:00 - 22:00',
+    storeEmail: profile?.storeEmail || '',
+    storeHours: profile?.storeHours || fallbackStore?.hours || '',
     storeDesc: profile?.storeDesc || '',
     storeDescEn: profile?.storeDescEn || '',
-    storeImg: profile?.storeImg || fallbackStore?.img || DEFAULT_COVER,
+    storeImg: profile?.storeImg || fallbackStore?.img || '',
     storeGallery:
       Array.isArray(profile?.storeGallery) && profile.storeGallery.length > 0
         ? profile.storeGallery
         : baseGallery,
     servicesVi:
-      Array.isArray(profile?.servicesVi) && profile.servicesVi.length > 0
+      Array.isArray(profile?.servicesVi)
         ? profile.servicesVi
-        : fallbackStore?.servicesVi || ['Giặt sấy thông minh', 'Giặt hấp cao cấp', 'Giao nhận tận nơi'],
+        : fallbackStore?.servicesVi || [],
     servicesEn:
-      Array.isArray(profile?.servicesEn) && profile.servicesEn.length > 0
+      Array.isArray(profile?.servicesEn)
         ? profile.servicesEn
-        : fallbackStore?.servicesEn || ['Smart Wash & Dry', 'Premium Dry Clean', 'Doorstep Delivery'],
+        : fallbackStore?.servicesEn || [],
     enabledServiceTypes:
-      Array.isArray(profile?.enabledServiceTypes) && profile.enabledServiceTypes.length > 0
+      Array.isArray(profile?.enabledServiceTypes)
         ? profile.enabledServiceTypes
-        : BOOKING_SERVICE_CATEGORIES.map((c) => c.id),
-    fixedTimeSlot: profile?.fixedTimeSlot || '09:00 nhận - 17:00 trả',
-    expressFee: typeof profile?.expressFee === 'number' ? profile.expressFee : 30000,
+        : fallbackStore?.enabledServiceTypes || [],
+    fixedTimeSlot: profile?.fixedTimeSlot || '',
+    expressFee: typeof profile?.expressFee === 'number' ? String(profile.expressFee) : '',
     isOpen: profile?.isOpen !== false,
   };
 };
@@ -280,7 +278,7 @@ const StorePortalPage = () => {
       const nextGallery = prev.storeGallery.filter((_, i) => i !== idx);
       const removedUrl = prev.storeGallery[idx];
       const nextCover =
-        prev.storeImg === removedUrl ? nextGallery[0] || DEFAULT_COVER : prev.storeImg;
+        prev.storeImg === removedUrl ? nextGallery[0] || '' : prev.storeImg;
       return { ...prev, storeGallery: nextGallery, storeImg: nextCover };
     });
   };
@@ -311,10 +309,6 @@ const StorePortalPage = () => {
   const toggleBookingCategory = (catId) => {
     setStoreForm((prev) => {
       const exists = prev.enabledServiceTypes.includes(catId);
-      if (exists && prev.enabledServiceTypes.length <= 1) {
-        showNotice('err', 'Cửa hàng cần bật ít nhất 1 danh mục dịch vụ nhận đơn!');
-        return prev;
-      }
       return {
         ...prev,
         enabledServiceTypes: exists
@@ -344,7 +338,10 @@ const StorePortalPage = () => {
         storeDescEn: storeForm.storeDescEn?.trim() || storeForm.storeDesc.trim(),
         storeLat: storeForm.storeLat !== '' && storeForm.storeLat !== null ? Number(storeForm.storeLat) : null,
         storeLng: storeForm.storeLng !== '' && storeForm.storeLng !== null ? Number(storeForm.storeLng) : null,
-        expressFee: Number(storeForm.expressFee) || 0,
+        expressFee:
+          storeForm.expressFee === '' || storeForm.expressFee === null
+            ? null
+            : Number(storeForm.expressFee) || 0,
       };
       const res = await updateStoreProfileAPI(payload);
       if (res?.success && res.data) {
@@ -479,11 +476,26 @@ const StorePortalPage = () => {
         {/* ─── STORE HERO BANNER ─── */}
         <section className="spp-hero">
           <div className="spp-hero-left">
-            <img
-              src={storeForm.storeImg || DEFAULT_COVER}
-              alt={storeForm.storeName}
-              className="spp-hero-thumb"
-            />
+            {storeForm.storeImg ? (
+              <img
+                src={storeForm.storeImg}
+                alt={storeForm.storeName}
+                className="spp-hero-thumb"
+              />
+            ) : (
+              <div
+                className="spp-hero-thumb"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  background: 'rgba(255, 255, 255, 0.16)',
+                  color: '#ffffff',
+                }}
+              >
+                <IconStore size={28} />
+              </div>
+            )}
             <div className="spp-hero-info">
               <span className="spp-eyebrow">CỬA HÀNG CỦA BẠN • MÃ {user?.storeId || 'STORE'}</span>
               <h1 className="spp-hero-title">{storeForm.storeName || stats?.store?.storeName || user?.name}</h1>
@@ -797,7 +809,7 @@ const StorePortalPage = () => {
                       name="storeArea"
                       value={storeForm.storeArea}
                       onChange={onFieldChange}
-                      placeholder="VD: Quận 1, TP. Hồ Chí Minh"
+                      placeholder="VD: Liên Chiểu, Đà Nẵng / Quận 1, TP.HCM"
                     />
                   </div>
                 </div>
@@ -818,7 +830,7 @@ const StorePortalPage = () => {
                       value={storeForm.storeAddress}
                       onChange={onFieldChange}
                       required
-                      placeholder="Số nhà, tên đường, phường, quận, TP.HCM"
+                      placeholder="Số nhà, tên đường, phường/xã, quận/huyện, tỉnh/thành phố"
                     />
                     <button
                       type="button"
@@ -967,7 +979,31 @@ const StorePortalPage = () => {
                 <label className="spp-label">Ảnh đại diện chính</label>
                 <div className="spp-cover-box">
                   <div className="spp-cover-preview">
-                    <img src={storeForm.storeImg || DEFAULT_COVER} alt="Ảnh đại diện cửa hàng" />
+                    {storeForm.storeImg ? (
+                      <img src={storeForm.storeImg} alt="Ảnh đại diện cửa hàng" />
+                    ) : (
+                      <div
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          minHeight: 132,
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: 6,
+                          background: '#f1f9f9',
+                          color: '#527373',
+                          fontSize: 12.5,
+                          fontWeight: 600,
+                          textAlign: 'center',
+                          padding: 12,
+                        }}
+                      >
+                        <IconStore size={26} />
+                        <span>Chưa có ảnh đại diện</span>
+                      </div>
+                    )}
                   </div>
                   <div>
                     <div className="spp-upload-actions">
@@ -1153,9 +1189,11 @@ const StorePortalPage = () => {
                   <div className="spp-field">
                     <div className="spp-label-row">
                       <label className="spp-label" style={{ margin: 0 }}>Phụ phí giao siêu tốc (VNĐ)</label>
-                      <span className="spp-inline-badge">
-                        {(Number(storeForm.expressFee) || 0).toLocaleString('vi-VN')}₫
-                      </span>
+                      {storeForm.expressFee !== '' && (
+                        <span className="spp-inline-badge">
+                          {(Number(storeForm.expressFee) || 0).toLocaleString('vi-VN')}₫
+                        </span>
+                      )}
                     </div>
                     <input
                       type="number"
@@ -1165,6 +1203,7 @@ const StorePortalPage = () => {
                       name="expressFee"
                       value={storeForm.expressFee}
                       onChange={onFieldChange}
+                      placeholder="VD: 30000"
                     />
                   </div>
                 </div>
@@ -1281,7 +1320,29 @@ const StorePortalPage = () => {
               <div className="spp-preview-card">
                 <span className="spp-preview-badge-head">👁 Xem trước thẻ hiển thị cho khách</span>
                 <div className="spp-preview-media">
-                  <img src={storeForm.storeImg || DEFAULT_COVER} alt={storeForm.storeName} />
+                  {storeForm.storeImg ? (
+                    <img src={storeForm.storeImg} alt={storeForm.storeName} />
+                  ) : (
+                    <div
+                      style={{
+                        width: '100%',
+                        height: '100%',
+                        minHeight: 170,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 8,
+                        background: 'linear-gradient(135deg, #e6f6f6 0%, #f3fbfb 100%)',
+                        color: '#4c7676',
+                        fontSize: 13,
+                        fontWeight: 700,
+                      }}
+                    >
+                      <IconStore size={30} />
+                      <span>Chưa tải ảnh cửa hàng</span>
+                    </div>
+                  )}
                   <span className={`spp-preview-status ${storeForm.isOpen ? '' : 'closed'}`}>
                     {storeForm.isOpen ? '● Đang mở' : '● Tạm nghỉ'}
                   </span>
@@ -1291,7 +1352,7 @@ const StorePortalPage = () => {
                   {storeForm.storeName || 'Tên cửa hàng'}
                 </h4>
                 <p style={{ fontSize: 13, color: '#527373', margin: '0 0 8px' }}>
-                  📍 {storeForm.storeArea || 'TP. Hồ Chí Minh'}
+                  📍 {storeForm.storeArea || 'Chưa nhập khu vực'}
                 </p>
                 <p style={{ fontSize: 13, color: '#334155', margin: '0 0 10px', lineHeight: 1.45 }}>
                   {storeForm.storeAddress || 'Địa chỉ chi tiết'}
@@ -1303,27 +1364,29 @@ const StorePortalPage = () => {
                   </p>
                 )}
 
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
-                  {storeForm.servicesVi.slice(0, 4).map((t, i) => (
-                    <span
-                      key={`${t}-${i}`}
-                      style={{
-                        fontSize: 11.5,
-                        fontWeight: 700,
-                        background: '#f0fbfb',
-                        color: '#046e6e',
-                        border: '1px solid #c8eeee',
-                        padding: '3px 9px',
-                        borderRadius: 8,
-                      }}
-                    >
-                      ✓ {t}
-                    </span>
-                  ))}
-                </div>
+                {storeForm.servicesVi.length > 0 && (
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
+                    {storeForm.servicesVi.slice(0, 4).map((t, i) => (
+                      <span
+                        key={`${t}-${i}`}
+                        style={{
+                          fontSize: 11.5,
+                          fontWeight: 700,
+                          background: '#f0fbfb',
+                          color: '#046e6e',
+                          border: '1px solid #c8eeee',
+                          padding: '3px 9px',
+                          borderRadius: 8,
+                        }}
+                      >
+                        ✓ {t}
+                      </span>
+                    ))}
+                  </div>
+                )}
 
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12.5, color: '#64748b', borderTop: '1px solid #eef6f6', paddingTop: 10 }}>
-                  <span>🕒 {storeForm.storeHours || '07:00 - 22:00'}</span>
+                  <span>🕒 {storeForm.storeHours || 'Chưa nhập giờ mở cửa'}</span>
                   <span style={{ fontWeight: 700, color: '#069494' }}>📞 {storeForm.phone || '—'}</span>
                 </div>
 
