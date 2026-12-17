@@ -1,17 +1,36 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
+import { useAuth } from '../context/AuthContext';
 import { submitContactAPI } from '../services/api';
 import { normalizeVNPhone, isValidVNPhone } from '../utils/phone';
-import { IconAlert } from '../components/AppIcons';
+import { IconAlert, IconLock } from '../components/AppIcons';
 
 const ContactPage = () => {
   const navigate = useNavigate();
   const { lang, t } = useLanguage();
+  const { isAuthenticated, user } = useAuth();
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
-  const [form, setForm] = useState({ name: '', email: '', phone: '', subject: '', message: '' });
+  const [form, setForm] = useState({
+    name: user?.name || '',
+    email: user?.email || '',
+    phone: user?.phone || '',
+    subject: '',
+    message: '',
+  });
+
+  useEffect(() => {
+    if (user) {
+      setForm((prev) => ({
+        ...prev,
+        name: prev.name || user.name || '',
+        email: prev.email || user.email || '',
+        phone: prev.phone || user.phone || '',
+      }));
+    }
+  }, [user]);
 
   const handle = (e) => setForm(f => ({ ...f, [e.target.name]: e.target.value }));
 
@@ -153,7 +172,56 @@ const ContactPage = () => {
 
             {/* Form */}
             <div className="contact-form-card">
-              {submitted ? (
+              {!isAuthenticated || !user ? (
+                <div style={{ textAlign: 'center', padding: '40px 16px' }}>
+                  <div
+                    style={{
+                      width: 60,
+                      height: 60,
+                      margin: '0 auto 16px',
+                      borderRadius: '50%',
+                      background: '#e0f5f5',
+                      color: 'var(--primary)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <IconLock size={28} />
+                  </div>
+                  <h3 style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--primary)', marginBottom: 10 }}>
+                    {lang === 'vi' ? 'Đăng nhập để gửi liên hệ' : 'Sign in to send a message'}
+                  </h3>
+                  <p style={{ color: 'var(--text-gray)', marginBottom: 24, lineHeight: 1.6, maxWidth: 400, marginInline: 'auto' }}>
+                    {lang === 'vi'
+                      ? 'Vui lòng đăng nhập hoặc đăng ký tài khoản khách hàng để gửi tin nhắn liên hệ tới hệ thống giatsaytienloi.'
+                      : 'Please sign in or create an account to send a message to giatsaytienloi.'}
+                  </p>
+                  <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
+                    <Link
+                      to="/login"
+                      state={{
+                        from: '/contact',
+                        requireAuthNotice: true,
+                        authNotice:
+                          lang === 'vi'
+                            ? 'Vui lòng đăng nhập hoặc đăng ký tài khoản để gửi liên hệ.'
+                            : 'Please sign in or register to send a contact message.',
+                      }}
+                      className="btn btn-primary"
+                    >
+                      {lang === 'vi' ? 'Đăng nhập' : 'Sign in'}
+                    </Link>
+                    <Link
+                      to="/register"
+                      state={{ from: '/contact' }}
+                      className="btn btn-outline"
+                    >
+                      {lang === 'vi' ? 'Đăng ký tài khoản' : 'Create account'}
+                    </Link>
+                  </div>
+                </div>
+              ) : submitted ? (
                 <div style={{ textAlign: 'center', padding: '40px 0' }}>
                   <div className="contact-success-icon-box">
                     <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">

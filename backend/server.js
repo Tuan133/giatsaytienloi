@@ -1942,20 +1942,23 @@ app.post('/api/shipper/bookings/:id/claim', protect, authorize('SHIPPER'), async
 // CONTACT APIS
 // ═══════════════════════════════════════════════════════════════════════════════
 
-app.post('/api/contact', publicWriteLimiter, validate(contactSchema), async (req, res, next) => {
+app.post('/api/contact', protect, publicWriteLimiter, validate(contactSchema), async (req, res, next) => {
   try {
     // req.body đã được validate & sanitize bởi Zod (contactSchema)
-    const cleanSessionId = String(req.body.sessionId || '')
-      .trim()
-      .replace(/[^a-zA-Z0-9_-]/g, '')
-      .slice(0, 64);
-    const identity = await resolveChatIdentity(req, cleanSessionId);
+    const identity = buildIdentityFromUser(req.user);
+    if (!identity) {
+      return res.status(401).json({ success: false, message: 'Vui lòng đăng nhập tài khoản để gửi liên hệ!' });
+    }
+
+    const senderEmail = String(req.body.email || req.user.email || '').trim().toLowerCase();
+    const senderName = String(req.body.name || req.user.name || 'Khách hàng').trim();
 
     const newContact = await Contact.create({
       ...req.body,
-      email: String(req.body.email || '').trim().toLowerCase(),
-      userId: identity && !identity.isAdmin ? identity.customerId || null : null,
-      sessionId: cleanSessionId,
+      name: senderName,
+      email: senderEmail,
+      userId: req.user._id,
+      sessionId: '',
       replies: [],
       lastReplyAt: null,
     });
@@ -1963,11 +1966,8 @@ app.post('/api/contact', publicWriteLimiter, validate(contactSchema), async (req
     // Nếu là tin nhắn gửi từ trang Liên Hệ (không gắn riêng storeId) -> đẩy thẳng cho Admin (Chat Realtime + Gmail Admin)
     if (!req.body.storeId) {
       try {
-        const cleanEmailKey = String(req.body.email || '')
-          .trim()
-          .toLowerCase()
-          .replace(/[^a-z0-9._-]/g, '_');
-        const threadId = identity && !identity.isAdmin
+        const cleanEmailKey = senderEmail.replace(/[^a-z0-9._-]/g, '_');
+        const threadId = !identity.isAdmin
           ? identity.threadId
           : `contact_${cleanEmailKey || newContact._id}`;
         const docRef = getDB().collection('support_chats').doc(threadId);
@@ -1980,17 +1980,17 @@ app.post('/api/contact', publicWriteLimiter, validate(contactSchema), async (req
         const msgObj = {
           id: `msg_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
           senderRole: 'CUSTOMER',
-          senderName: req.body.name,
+          senderName,
           text: formattedText,
           createdAt: nowIso,
         };
         const nextMessages = [...(Array.isArray(existing.messages) ? existing.messages : []), msgObj].slice(-120);
         await docRef.set(
           {
-            customerId: identity?.customerId || existing.customerId || null,
-            customerName: req.body.name || existing.customerName || 'Khách hàng',
-            customerEmail: req.body.email || existing.customerEmail || '',
-            customerPhone: req.body.phone || existing.customerPhone || '',
+            customerId: req.user._id || existing.customerId || null,
+            customerName: senderName || existing.customerName || 'Khách hàng',
+            customerEmail: senderEmail || existing.customerEmail || '',
+            customerPhone: req.body.phone || req.user.phone || existing.customerPhone || '',
             messages: nextMessages,
             lastMessage: formattedText,
             lastSender: 'CUSTOMER',
@@ -2005,7 +2005,11 @@ app.post('/api/contact', publicWriteLimiter, validate(contactSchema), async (req
         console.error('❌ [Contact->AdminChat] Error:', chatErr.message);
       }
 
-      sendAdminContactNotification(req.body).catch((err) =>
+      sendAdminContactNotification({
+        ...req.body,
+        name: senderName,
+        email: senderEmail,
+      }).catch((err) =>
         console.error('❌ [Contact->AdminEmail] Error:', err.message)
       );
     }
@@ -2026,26 +2030,17 @@ app.post('/api/contact', publicWriteLimiter, validate(contactSchema), async (req
 /**
  * GET /api/contact/my-store-thread
  * Lấy các tin nhắn khách hàng đã gửi tới một cửa hàng cụ thể kèm phản hồi từ cửa hàng
- * Public (phạm vi theo tài khoản khách hàng hoặc sessionId khách vãng lai)
+ * Protected - Yêu cầu đăng nhập tài khoản
  */
-app.get('/api/contact/my-store-thread', async (req, res, next) => {
+app.get('/api/contact/my-store-thread', protect, async (req, res, next) => {
   try {
     const storeIdParam = String(req.query?.storeId || '').trim();
-    const cleanSessionId = String(req.query?.sessionId || '')
-      .trim()
-      .replace(/[^a-zA-Z0-9_-]/g, '')
-      .slice(0, 64);
-
     if (!storeIdParam) {
       return res.json({ success: true, data: [] });
     }
 
-    const validGuestSid = cleanSessionId.length >= 16 ? cleanSessionId : '';
-    const identity = await resolveChatIdentity(req);
-    if (identity?.isAdmin) {
-      return res.json({ success: true, data: [] });
-    }
-    if (!identity?.user && !validGuestSid) {
+    const identity = buildIdentityFromUser(req.user);
+    if (!identity || identity.isAdmin) {
       return res.json({ success: true, data: [] });
     }
 
@@ -2075,16 +2070,11 @@ app.get('/api/contact/my-store-thread', async (req, res, next) => {
         (!c.storeId && c.storeName && targetNames.has(c.storeName));
       if (!storeMatch) return false;
 
-      if (identity?.user) {
-        if (c.userId) return c.userId === identity.customerId;
-        const emailMatch =
-          Boolean(identity.customerEmail) &&
-          String(c.email || '').trim().toLowerCase() === identity.customerEmail.trim().toLowerCase();
-        const sessionMatch = Boolean(validGuestSid && c.sessionId && c.sessionId === validGuestSid);
-        return emailMatch || sessionMatch;
-      }
-
-      return !c.userId && Boolean(validGuestSid && c.sessionId === validGuestSid);
+      if (c.userId) return c.userId === identity.customerId;
+      return (
+        Boolean(identity.customerEmail) &&
+        String(c.email || '').trim().toLowerCase() === identity.customerEmail.trim().toLowerCase()
+      );
     });
 
     const sanitized = matched.map((c) => ({

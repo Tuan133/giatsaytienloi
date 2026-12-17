@@ -32,34 +32,11 @@ import {
   IconStore,
   IconRefresh,
   IconStar,
+  IconLock,
 } from '../components/AppIcons';
 import './StorePage.css';
 
 const PENDING_BOOKING_KEY = 'tlaundry_pending_store_booking';
-const CONTACT_SESSION_KEY = 'tlaundry_contact_session_id';
-
-const generateStrongContactSid = () => {
-  if (typeof window !== 'undefined' && window.crypto?.getRandomValues) {
-    const arr = new Uint8Array(16);
-    window.crypto.getRandomValues(arr);
-    const hex = Array.from(arr, (b) => b.toString(16).padStart(2, '0')).join('');
-    return `cs_${hex}`;
-  }
-  return `cs_${Date.now()}_${Math.random().toString(36).slice(2, 12)}`;
-};
-
-const getOrCreateContactSessionId = () => {
-  try {
-    let sid = localStorage.getItem(CONTACT_SESSION_KEY);
-    if (!sid || sid.length < 16) {
-      sid = generateStrongContactSid();
-      localStorage.setItem(CONTACT_SESSION_KEY, sid);
-    }
-    return sid;
-  } catch {
-    return generateStrongContactSid();
-  }
-};
 const FIXED_TIME_SLOT = '09:00 nhận - 17:00 trả';
 const MIN_EXPRESS_GAP_MIN = 120; // Tối thiểu 2 tiếng giữa giờ nhận và giờ giao
 const PICKUP_LEAD_MIN = 30; // Cần đặt trước tối thiểu 30 phút để shipper kịp di chuyển
@@ -375,7 +352,6 @@ const StorePage = () => {
     return () => clearTimeout(timer);
   }, [booking.address, showAddrSuggestions, usableUserLocation]);
   const [contact, setContact] = useState({ name: user?.name || '', email: user?.email || '', phone: user?.phone || '', message: '' });
-  const [contactSessionId] = useState(() => getOrCreateContactSessionId());
   const [storeThread, setStoreThread] = useState([]);
   const [threadLoading, setThreadLoading] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -486,10 +462,13 @@ const StorePage = () => {
 
   const loadStoreContactThread = useCallback(
     async (showLoader = false) => {
-      if (!store?.id) return;
+      if (!store?.id || !isAuthenticated || !user) {
+        setStoreThread([]);
+        return;
+      }
       if (showLoader) setThreadLoading(true);
       try {
-        const res = await getMyStoreContactThreadAPI(store.id, contactSessionId);
+        const res = await getMyStoreContactThreadAPI(store.id);
         if (res?.success) {
           setStoreThread(Array.isArray(res.data) ? res.data : []);
         }
@@ -499,10 +478,14 @@ const StorePage = () => {
         if (showLoader) setThreadLoading(false);
       }
     },
-    [store?.id, contactSessionId]
+    [store?.id, isAuthenticated, user]
   );
 
   useEffect(() => {
+    if (!isAuthenticated || !user) {
+      setStoreThread([]);
+      return undefined;
+    }
     loadStoreContactThread(tab === 'contact');
     if (tab !== 'contact') return undefined;
     const timer = setInterval(() => {
@@ -511,7 +494,7 @@ const StorePage = () => {
       }
     }, 6000);
     return () => clearInterval(timer);
-  }, [tab, user?.id, loadStoreContactThread]);
+  }, [tab, isAuthenticated, user, loadStoreContactThread]);
 
   // Tính toán toàn bộ ràng buộc ngày & khung giờ hợp lệ theo giờ mở cửa chi nhánh và thời gian thực
   const scheduleMeta = useMemo(() => {
@@ -857,6 +840,18 @@ const StorePage = () => {
 
   const submitContact = async (e) => {
     e.preventDefault();
+    if (!isAuthenticated || !user) {
+      navigate('/login', {
+        state: {
+          from: `/stores/${store.id}`,
+          requireAuthNotice: true,
+          authNotice: isVi
+            ? 'Vui lòng đăng nhập hoặc đăng ký tài khoản để liên hệ cửa hàng.'
+            : 'Please login or register to contact the store.',
+        },
+      });
+      return;
+    }
     if (contact.message.trim().length < 10) {
       setResult({ type: 'err', text: isVi ? 'Nội dung cần ít nhất 10 ký tự.' : 'Message must be at least 10 characters.' });
       return;
@@ -885,7 +880,6 @@ const StorePage = () => {
         message: `${contact.message.trim()}${cleanContactPhone ? `\n\nSĐT: ${cleanContactPhone}` : ''}\nChi nhánh: ${store.name} – ${store.address}`,
         storeId: store.id,
         storeName: store.name,
-        sessionId: contactSessionId,
       });
       setContact((c) => ({ ...c, message: '' }));
       setResult({ type: 'ok', text: isVi ? 'Đã gửi lời nhắn! Tiệm sẽ phản hồi bạn ngay bên dưới sớm nhất.' : 'Message sent! The store reply will appear below shortly.' });
@@ -1517,6 +1511,70 @@ const StorePage = () => {
                   {Ic.calendar}<span>{loading ? (isVi ? 'Đang gửi...' : 'Sending...') : (isVi ? 'Xác nhận đặt lịch' : 'Confirm booking')}</span>
                 </button>
               </form>
+            ) : !isAuthenticated || !user ? (
+              <div
+                style={{
+                  padding: '28px 20px',
+                  borderRadius: 16,
+                  background: '#f4fbfb',
+                  border: '1.5px dashed #99e2e2',
+                  textAlign: 'center',
+                }}
+              >
+                <div
+                  style={{
+                    width: 52,
+                    height: 52,
+                    margin: '0 auto 12px',
+                    borderRadius: '50%',
+                    background: '#e0f5f5',
+                    color: '#069494',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <IconLock size={24} />
+                </div>
+                <h3 style={{ margin: '0 0 8px', fontSize: 17.5, fontWeight: 800, color: '#0f2929' }}>
+                  {isVi ? 'Đăng nhập để liên hệ cửa hàng' : 'Sign in to contact store'}
+                </h3>
+                <p style={{ margin: '0 auto 18px', maxWidth: 380, fontSize: 13.5, color: '#475569', lineHeight: 1.55 }}>
+                  {isVi
+                    ? `Vui lòng đăng nhập hoặc đăng ký tài khoản để gửi lời nhắn và nhận phản hồi trực tiếp từ ${name}.`
+                    : `Please sign in or create an account to send messages and receive replies from ${name}.`}
+                </p>
+                <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
+                  <Link
+                    to="/login"
+                    state={{
+                      from: `/stores/${store.id}`,
+                      requireAuthNotice: true,
+                      authNotice: isVi
+                        ? 'Vui lòng đăng nhập hoặc đăng ký tài khoản để liên hệ cửa hàng.'
+                        : 'Please sign in or register to contact the store.',
+                    }}
+                    className="sp-btn sp-btn-primary"
+                    style={{ textDecoration: 'none' }}
+                  >
+                    <span>{isVi ? 'Đăng nhập' : 'Sign in'}</span>
+                  </Link>
+                  <Link
+                    to="/register"
+                    state={{ from: `/stores/${store.id}` }}
+                    className="sp-btn"
+                    style={{
+                      textDecoration: 'none',
+                      border: '1.5px solid #0d9488',
+                      background: '#ffffff',
+                      color: '#0d9488',
+                      fontWeight: 700,
+                    }}
+                  >
+                    <span>{isVi ? 'Đăng ký tài khoản' : 'Create account'}</span>
+                  </Link>
+                </div>
+              </div>
             ) : (
               <form className="sp-form" onSubmit={submitContact}>
                 <p className="sp-form-note">
@@ -1546,7 +1604,7 @@ const StorePage = () => {
               <div className={`sp-feedback ${result.type === 'ok' ? 'is-ok' : 'is-err'}`}>{result.text}</div>
             )}
 
-            {tab === 'contact' && (
+            {tab === 'contact' && isAuthenticated && user && (
               <div className="sp-thread-box">
                 <div className="sp-thread-head">
                   <h3>{isVi ? `Phản hồi từ ${name}` : `Replies from ${name}`}</h3>
