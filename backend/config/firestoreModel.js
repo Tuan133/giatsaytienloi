@@ -120,6 +120,16 @@ const getSelectIncludes = (selectStr) => {
   return includes.length > 0 ? includes : null;
 };
 
+const preserveModelMethods = (source, target) => {
+  for (const key of Object.getOwnPropertyNames(source)) {
+    const desc = Object.getOwnPropertyDescriptor(source, key);
+    if (desc && !desc.enumerable && !(key in target)) {
+      Object.defineProperty(target, key, desc);
+    }
+  }
+  return target;
+};
+
 const applySelect = (doc, selectStr) => {
   if (!selectStr || !doc) return doc;
   const parts = selectStr.trim().split(/\s+/).filter(Boolean);
@@ -131,12 +141,12 @@ const applySelect = (doc, selectStr) => {
     for (const key of includes) {
       if (key in doc) out[key] = doc[key];
     }
-    return out;
+    return preserveModelMethods(doc, out);
   }
   if (excludes.length > 0) {
     const out = { ...doc };
     for (const key of excludes) delete out[key];
-    return out;
+    return preserveModelMethods(doc, out);
   }
   return doc;
 };
@@ -204,13 +214,13 @@ export const createFirestoreModel = (collectionName, options = {}) => {
       }
     }
     Object.defineProperty(target, 'save', {
-      value: async () => {
-        const payload = { ...target };
+      value: async function saveDoc() {
+        const payload = { ...this };
         delete payload._id;
         payload.updatedAt = new Date().toISOString();
-        if (beforeSave) await beforeSave(payload, target);
-        await col().doc(target._id).set(payload, { merge: true });
-        return target;
+        if (beforeSave) await beforeSave(payload, this);
+        await col().doc(this._id).set(payload, { merge: true });
+        return this;
       },
       enumerable: false,
     });

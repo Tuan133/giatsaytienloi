@@ -1022,7 +1022,7 @@ app.get('/api/admin/users', protect, authorize('ADMIN'), async (req, res, next) 
  */
 app.patch('/api/admin/users/:id/approve', protect, authorize('ADMIN'), async (req, res, next) => {
   try {
-    const user = await User.findById(req.params.id).select('-password -refreshToken');
+    const user = await User.findById(req.params.id);
     if (!user) return res.status(404).json({ success: false, message: 'Không tìm thấy tài khoản!' });
 
     user.approvalStatus = 'APPROVED';
@@ -1033,7 +1033,7 @@ app.patch('/api/admin/users/:id/approve', protect, authorize('ADMIN'), async (re
     res.json({
       success: true,
       message: `Đã phê duyệt cửa hàng ${user.storeName || user.name}!`,
-      data: user,
+      data: buildUserPayload(user),
     });
   } catch (error) {
     next(error);
@@ -1047,7 +1047,7 @@ app.patch('/api/admin/users/:id/approve', protect, authorize('ADMIN'), async (re
  */
 app.patch('/api/admin/users/:id/reject', protect, authorize('ADMIN'), async (req, res, next) => {
   try {
-    const user = await User.findById(req.params.id).select('-password -refreshToken');
+    const user = await User.findById(req.params.id);
     if (!user) return res.status(404).json({ success: false, message: 'Không tìm thấy tài khoản!' });
 
     user.approvalStatus = 'REJECTED';
@@ -1057,7 +1057,7 @@ app.patch('/api/admin/users/:id/reject', protect, authorize('ADMIN'), async (req
     res.json({
       success: true,
       message: `Đã từ chối cửa hàng ${user.storeName || user.name}.`,
-      data: user,
+      data: buildUserPayload(user),
     });
   } catch (error) {
     next(error);
@@ -1071,7 +1071,7 @@ app.patch('/api/admin/users/:id/reject', protect, authorize('ADMIN'), async (req
  */
 app.put('/api/admin/users/:id/toggle-active', protect, authorize('ADMIN'), async (req, res, next) => {
   try {
-    const user = await User.findById(req.params.id).select('-password -refreshToken');
+    const user = await User.findById(req.params.id);
     if (!user) return res.status(404).json({ success: false, message: 'Không tìm thấy người dùng!' });
 
     user.isActive = !user.isActive;
