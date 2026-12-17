@@ -298,8 +298,8 @@ const BookingPage = () => {
       icon: <IconBolt size={18} style={{ color: '#069494' }} />,
       nameVi: 'Ưu tiên',
       nameEn: 'Priority Express',
-      timeVi: '4 - 6 Giờ',
-      timeEn: '4 - 6 Hours',
+      timeVi: '2 Giờ',
+      timeEn: '2 Hours',
       descVi: 'Cam kết giao hàng đúng hẹn • Ưu tiên xử lý riêng biệt',
       descEn: 'Guaranteed on-time delivery • Priority dedicated processing',
       isHighlightDesc: true,
@@ -461,7 +461,7 @@ const BookingPage = () => {
           form.deliverySpeed === 'scheduled'
             ? form.pickupTime
             : form.deliverySpeed === 'express'
-              ? 'Giao ưu tiên (4 - 6 giờ)'
+              ? 'Giao ưu tiên (2 giờ)'
               : 'Giao tiêu chuẩn (trong 24 giờ)',
         detergent: form.detergent,
         softener: form.softener,
@@ -1140,16 +1140,16 @@ const BookingPage = () => {
                       [
                         t.bookingPage.confirmDelivery,
                         form.deliverySpeed === 'express' ? (
-                          <span key="express" style={{ color: '#d97706', fontWeight: 800 }}>
-                            ⚡ {lang === 'vi' ? 'Ưu Tiên (4 - 6 Giờ)' : 'Priority Express (4 - 6 Hours)'} (+{activeExpressRate.toLocaleString('vi-VN')}₫)
+                          <span key="express" style={{ color: '#d97706', fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                            <IconBolt size={14} /> {lang === 'vi' ? 'Ưu Tiên (2 Giờ)' : 'Priority Express (2 Hours)'} (+{activeExpressRate.toLocaleString('vi-VN')}₫)
                           </span>
                         ) : form.deliverySpeed === 'scheduled' ? (
-                          <span key="scheduled" style={{ color: 'var(--primary)', fontWeight: 700 }}>
-                            ⏰ {lang === 'vi' ? `Đặt Giao Sau (${form.pickupDate} • ${form.pickupTime})` : `Scheduled (${form.pickupDate} • ${form.pickupTime})`}
+                          <span key="scheduled" style={{ color: 'var(--primary)', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                            <IconClock size={14} /> {lang === 'vi' ? `Đặt Giao Sau (${form.pickupDate} • ${form.pickupTime})` : `Scheduled (${form.pickupDate} • ${form.pickupTime})`}
                           </span>
                         ) : (
-                          <span key="standard" style={{ color: '#059669', fontWeight: 700 }}>
-                            🚚 {lang === 'vi' ? 'Tiêu Chuẩn (24 Giờ)' : 'Standard Delivery (24 Hours)'} ({lang === 'vi' ? 'Miễn phí' : 'Free'})
+                          <span key="standard" style={{ color: '#059669', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                            <IconTruck size={14} /> {lang === 'vi' ? 'Tiêu Chuẩn (24 Giờ)' : 'Standard Delivery (24 Hours)'} ({lang === 'vi' ? 'Miễn phí' : 'Free'})
                           </span>
                         )
                       ],

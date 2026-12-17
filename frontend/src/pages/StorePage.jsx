@@ -58,7 +58,7 @@ const getOrCreateContactSessionId = () => {
   }
 };
 const FIXED_TIME_SLOT = '09:00 nhận - 17:00 trả';
-const MIN_EXPRESS_GAP_MIN = 240; // Tối thiểu 4 tiếng giữa giờ nhận và giờ giao
+const MIN_EXPRESS_GAP_MIN = 120; // Tối thiểu 2 tiếng giữa giờ nhận và giờ giao
 const PICKUP_LEAD_MIN = 30; // Cần đặt trước tối thiểu 30 phút để shipper kịp di chuyển
 const MAX_ADVANCE_DAYS = 30; // Cho phép đặt lịch trước tối đa 30 ngày
 
@@ -321,7 +321,7 @@ const StorePage = () => {
       pickupDate: todayStr(),
       timeMode: 'fixed', // 'fixed' | 'express'
       expressPickup: 9 * 60, // 09:00
-      expressDelivery: 13 * 60, // 13:00 (cách 4 tiếng)
+      expressDelivery: 11 * 60, // 11:00 (cách 2 tiếng)
       lastName: parts.length > 1 ? parts.slice(0, -1).join(' ') : '',
       firstName: parts.length ? parts[parts.length - 1] : '',
       phone: user?.phone || '',
@@ -724,7 +724,7 @@ const StorePage = () => {
       if (booking.expressDelivery - booking.expressPickup < MIN_EXPRESS_GAP_MIN) {
         setResult({
           type: 'err',
-          text: isVi ? 'Giờ giao trả phải cách giờ nhận ít nhất 4 tiếng!' : 'Delivery time must be at least 4 hours after pickup!',
+          text: isVi ? 'Giờ giao trả phải cách giờ nhận ít nhất 2 tiếng!' : 'Delivery time must be at least 2 hours after pickup!',
         });
         return;
       }
@@ -1132,7 +1132,7 @@ const StorePage = () => {
                         {storeExpressFee > 0 ? `+${storeExpressFee.toLocaleString('vi-VN')}₫` : (isVi ? 'Miễn phí' : 'Free')}
                       </span>
                     </div>
-                    <small>{isVi ? 'Tự chọn giờ nhận & giao (cách ≥ 4h)' : 'Custom times (min 4h apart)'}</small>
+                    <small>{isVi ? 'Tự chọn giờ nhận & giao (cách ≥ 2h)' : 'Custom times (min 2h apart)'}</small>
                   </button>
                 </div>
 
