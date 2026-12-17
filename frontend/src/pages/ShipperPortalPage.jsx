@@ -26,6 +26,7 @@ import {
   IconMap,
   IconCamera,
   IconMail,
+  IconAlert,
 } from '../components/AppIcons';
 import './ShipperPortalPage.css';
 
@@ -512,9 +513,13 @@ export default function ShipperPortalPage() {
                                   <>
                                     <IconCheckCircle size={13} style={{ color: '#059669' }} /> Đã TT QR
                                   </>
+                                ) : b.paymentStatus === 'UNDERPAID' ? (
+                                  <>
+                                    <IconAlert size={13} style={{ color: '#dc2626' }} /> Nhận thiếu ({(b.paymentAmountPaid || 0).toLocaleString('vi-VN')}₫)
+                                  </>
                                 ) : b.paymentStatus === 'CUSTOMER_CONFIRMED' ? (
                                   <>
-                                    <IconSpinner size={12} /> Chờ duyệt CK
+                                    <IconSpinner size={12} /> Chờ SePay CK
                                   </>
                                 ) : (
                                   <>

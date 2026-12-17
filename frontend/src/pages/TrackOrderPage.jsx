@@ -613,18 +613,24 @@ export default function TrackOrderPage() {
                             color:
                               currentOrder.paymentStatus === 'PAID'
                                 ? '#059669'
-                                : currentOrder.paymentStatus === 'CUSTOMER_CONFIRMED'
-                                  ? '#d97706'
-                                  : '#475569',
+                                : currentOrder.paymentStatus === 'UNDERPAID'
+                                  ? '#dc2626'
+                                  : currentOrder.paymentStatus === 'CUSTOMER_CONFIRMED'
+                                    ? '#d97706'
+                                    : '#475569',
                           }}
                         >
                           {currentOrder.paymentStatus === 'PAID' ? (
                             <>
                               <IconCheckCircle size={15} /> Đã thanh toán thành công
                             </>
+                          ) : currentOrder.paymentStatus === 'UNDERPAID' ? (
+                            <>
+                              <IconAlert size={15} /> Đã nhận thiếu ({(currentOrder.paymentAmountPaid || 0).toLocaleString('vi-VN')}₫ / {(currentOrder.totalAmount || currentOrder.shippingFee || 0).toLocaleString('vi-VN')}₫)
+                            </>
                           ) : currentOrder.paymentStatus === 'CUSTOMER_CONFIRMED' ? (
                             <>
-                              <IconSpinner size={14} /> Đã báo chuyển khoản · Chờ xác nhận
+                              <IconSpinner size={14} /> Chờ SePay xác nhận tiền vào
                             </>
                           ) : (
                             <>

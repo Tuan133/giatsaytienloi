@@ -922,9 +922,13 @@ export default function AdminPage() {
                                   <span style={{ display: 'inline-block', background: '#d1fae5', color: '#065f46', fontWeight: 700, fontSize: 11, padding: '2px 8px', borderRadius: 12 }}>
                                     ✅ Đã thanh toán QR ({(item.paymentAmountPaid || item.totalAmount || item.shippingFee || 0).toLocaleString('vi-VN')}₫)
                                   </span>
+                                ) : item.paymentStatus === 'UNDERPAID' ? (
+                                  <span style={{ display: 'inline-block', background: '#fee2e2', color: '#991b1b', fontWeight: 700, fontSize: 11, padding: '2px 8px', borderRadius: 12 }}>
+                                    ⚠️ Nhận thiếu ({(item.paymentAmountPaid || 0).toLocaleString('vi-VN')}₫ / {(item.totalAmount || item.shippingFee || 0).toLocaleString('vi-VN')}₫)
+                                  </span>
                                 ) : item.paymentStatus === 'CUSTOMER_CONFIRMED' ? (
                                   <span style={{ display: 'inline-block', background: '#fef3c7', color: '#92400e', fontWeight: 700, fontSize: 11, padding: '2px 8px', borderRadius: 12 }}>
-                                    ⏳ Khách báo đã CK ({(item.totalAmount || item.shippingFee || 0).toLocaleString('vi-VN')}₫)
+                                    ⏳ Chờ SePay / xác nhận CK ({(item.totalAmount || item.shippingFee || 0).toLocaleString('vi-VN')}₫)
                                   </span>
                                 ) : (
                                   <span style={{ display: 'inline-block', background: '#f1f5f9', color: '#475569', fontWeight: 600, fontSize: 11, padding: '2px 8px', borderRadius: 12 }}>

@@ -24,6 +24,7 @@ const Booking = createFirestoreModel('bookings', {
     paymentTransactionId: '',
     paymentGateway: '',
     paymentNote: '',
+    paymentTxIds: [],
     notes: '',
     storeId: '',
     storeName: '',

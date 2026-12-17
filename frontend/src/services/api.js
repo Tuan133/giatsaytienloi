@@ -141,6 +141,8 @@ export const getMyOrdersAPI = (params = {}) => {
 };
 
 export const trackOrderAPI = (orderCode) => request(`/bookings/${orderCode}/track`, 'GET');
+export const getBookingPaymentStatusAPI = (orderCode) =>
+  request(`/bookings/${encodeURIComponent(orderCode)}/payment-status`, 'GET');
 export const customerConfirmTransferAPI = (orderCode, confirmToken = '') =>
   request(`/bookings/${encodeURIComponent(orderCode)}/customer-confirm-transfer`, 'POST', { confirmToken });
 

@@ -1340,21 +1340,27 @@ app.get('/api/bookings/:orderCode/track', trackLimiter, async (req, res, next) =
   }
 });
 
-const buildPaymentStatusPayload = (booking) => ({
-  orderCode: booking.orderCode,
-  paymentMethod: booking.paymentMethod || 'VIETQR',
-  paymentStatus: booking.paymentStatus || 'UNPAID',
-  totalAmount: Number(booking.totalAmount || booking.shippingFee || 0),
-  shippingFee: Number(booking.shippingFee || 0),
-  expressFee: Number(booking.expressFee || 0),
-  paymentAmountPaid: Number(booking.paymentAmountPaid || 0),
-  paymentConfirmedAt: booking.paymentConfirmedAt || null,
-  paymentTransactionId: booking.paymentTransactionId || '',
-  paymentGateway: booking.paymentGateway || '',
-});
+const buildPaymentStatusPayload = (booking) => {
+  const totalAmount = Number(booking.totalAmount || booking.shippingFee || 0);
+  const paymentAmountPaid = Number(booking.paymentAmountPaid || 0);
+  return {
+    orderCode: booking.orderCode,
+    paymentMethod: booking.paymentMethod || 'VIETQR',
+    paymentStatus: booking.paymentStatus || 'UNPAID',
+    totalAmount,
+    shippingFee: Number(booking.shippingFee || 0),
+    expressFee: Number(booking.expressFee || 0),
+    paymentAmountPaid,
+    remainingAmount: Math.max(0, totalAmount - paymentAmountPaid),
+    paymentConfirmedAt: booking.paymentConfirmedAt || null,
+    paymentTransactionId: booking.paymentTransactionId || '',
+    paymentGateway: booking.paymentGateway || '',
+    paymentNote: booking.paymentNote || '',
+  };
+};
 
 const extractOrderCodeFromTransferContent = (text = '') => {
-  const match = String(text).match(/\bTL[-\s]?(\d{6})\b/i);
+  const match = String(text).match(/(?:^|[^A-Z0-9])TL[-\s]?(\d{6})(?=$|[^0-9])/i);
   if (!match) return null;
   return `TL-${match[1]}`;
 };
@@ -1418,19 +1424,24 @@ app.post('/api/bookings/:orderCode/customer-confirm-transfer', paymentActionLimi
     if (booking.status === 'CANCELLED') {
       return res.status(400).json({ success: false, message: 'Đơn hàng đã bị hủy, không thể xác nhận chuyển khoản!' });
     }
-    if (booking.paymentStatus !== 'PAID') {
-      const expectedAmount = Number(booking.totalAmount || booking.shippingFee || 0);
-      booking.paymentStatus = 'PAID';
-      booking.paymentGateway = 'VIETQR';
-      booking.paymentAmountPaid = expectedAmount;
-      booking.paymentTransactionId = booking.paymentTransactionId || `QR-${booking.orderCode}`;
-      booking.paymentConfirmedAt = booking.paymentConfirmedAt || new Date().toISOString();
-      booking.paymentNote = 'Khách hàng xác nhận đã chuyển khoản VietQR';
+    if (booking.paymentStatus === 'PAID') {
+      return res.json({
+        success: true,
+        verified: true,
+        message: 'Đã nhận đủ tiền chuyển khoản!',
+        data: buildPaymentStatusPayload(booking),
+      });
+    }
+    // Không tự đổi sang PAID từ nút bấm client — giữ chờ SePay Webhook hoặc Admin đối soát
+    if (booking.paymentStatus === 'UNPAID') {
+      booking.paymentStatus = 'CUSTOMER_CONFIRMED';
+      booking.paymentNote = 'Khách hàng báo đã chuyển khoản · Đang chờ SePay xác nhận';
       await booking.save();
     }
     res.json({
       success: true,
-      message: 'Xác nhận đã chuyển khoản thành công!',
+      verified: false,
+      message: 'Chưa nhận được biến động số dư từ SePay. Vui lòng đợi 3–5 giây rồi kiểm tra lại!',
       data: buildPaymentStatusPayload(booking),
     });
   } catch (error) {
@@ -1512,7 +1523,7 @@ app.post('/api/payments/webhook', async (req, res, next) => {
         return res.json({ success: true, ignored: true, message: 'Bỏ qua giao dịch tiền ra.' });
       }
       txList = [{
-        content: body.orderCode || body.content || body.description || '',
+        content: [body.orderCode, body.code, body.content, body.description].filter(Boolean).join(' '),
         amount: Number(body.transferAmount || body.amount || 0),
         txId: String(body.referenceCode || body.id || body.transactionId || ''),
         gateway: String(body.gateway || (body.transferType ? 'SEPAY' : 'WEBHOOK')).toUpperCase(),
@@ -1526,26 +1537,53 @@ app.post('/api/payments/webhook', async (req, res, next) => {
       if (!orderCode) continue;
 
       const booking = await findBookingByOrderCode(orderCode);
-      if (!booking) continue;
+      if (!booking || booking.status === 'CANCELLED') continue;
+
+      const seenTxIds = Array.isArray(booking.paymentTxIds) ? booking.paymentTxIds : [];
+      if (tx.txId && seenTxIds.includes(tx.txId)) {
+        matched.push({
+          orderCode: booking.orderCode,
+          status: booking.paymentStatus || 'PAID',
+          duplicate: true,
+          amount: Number(booking.paymentAmountPaid || 0),
+        });
+        continue;
+      }
 
       const expectedAmount = Number(booking.totalAmount || booking.shippingFee || 0);
-      if (expectedAmount > 0 && tx.amount < expectedAmount) {
-        booking.paymentNote = `Nhận thiếu: ${tx.amount.toLocaleString('vi-VN')}đ / ${expectedAmount.toLocaleString('vi-VN')}đ`;
+      const cumulativePaid = Number(booking.paymentAmountPaid || 0) + tx.amount;
+      booking.paymentAmountPaid = cumulativePaid;
+      if (tx.txId) {
+        booking.paymentTxIds = [...seenTxIds, tx.txId].slice(-20);
+      }
+
+      if (expectedAmount > 0 && cumulativePaid < expectedAmount) {
+        const shortfall = expectedAmount - cumulativePaid;
+        booking.paymentStatus = 'UNDERPAID';
+        booking.paymentGateway = tx.gateway;
+        booking.paymentNote = `Đã nhận ${cumulativePaid.toLocaleString('vi-VN')}₫ / ${expectedAmount.toLocaleString('vi-VN')}₫ (còn thiếu ${shortfall.toLocaleString('vi-VN')}₫)`;
         await booking.save();
-        matched.push({ orderCode: booking.orderCode, status: 'UNDERPAID', amount: tx.amount, expectedAmount });
+        console.log(`⚠️ [Webhook:${tx.gateway}] UNDERPAID for [${booking.orderCode}] paid=${cumulativePaid}/${expectedAmount}`);
+        matched.push({
+          orderCode: booking.orderCode,
+          status: 'UNDERPAID',
+          amount: tx.amount,
+          totalPaid: cumulativePaid,
+          expectedAmount,
+          remainingAmount: shortfall,
+        });
         continue;
       }
 
       booking.paymentStatus = 'PAID';
-      booking.paymentAmountPaid = tx.amount;
       booking.paymentTransactionId = tx.txId || booking.paymentTransactionId || `TX-${Date.now()}`;
       booking.paymentGateway = tx.gateway;
-      booking.paymentConfirmedAt = new Date().toISOString();
-      booking.paymentNote = `Đã nhận tự động qua ${tx.gateway}`;
+      booking.paymentConfirmedAt = booking.paymentConfirmedAt || new Date().toISOString();
+      booking.paymentNote = `Đã nhận đủ ${cumulativePaid.toLocaleString('vi-VN')}₫ tự động qua ${tx.gateway}`;
       await booking.save();
 
-      console.log(`💰 [Webhook:${tx.gateway}] Payment PAID for [${booking.orderCode}] amount=${tx.amount}`);
-      matched.push({ orderCode: booking.orderCode, status: 'PAID', amount: tx.amount });
+      console.log(`💰 [Webhook:${tx.gateway}] Payment PAID for [${booking.orderCode}] totalPaid=${cumulativePaid}`);
+      matched.push({ orderCode: booking.orderCode, status: 'PAID', amount: tx.amount, totalPaid: cumulativePaid });
     }
 
     res.status(200).json({ success: true, matched });
