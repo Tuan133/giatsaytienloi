@@ -447,7 +447,17 @@ const StorePage = () => {
   }, [user, usableUserLocation?.address]);
 
   const otherStores = useMemo(
-    () => enrichAndSortStoresByDistance(allStores, usableUserLocation).filter((s) => s.id !== id).slice(0, 3),
+    () =>
+      enrichAndSortStoresByDistance(allStores, usableUserLocation)
+        .filter((s) => s.id !== id)
+        .sort((a, b) => {
+          const openDiff = (b.isOpen !== false ? 1 : 0) - (a.isOpen !== false ? 1 : 0);
+          if (openDiff !== 0) return openDiff;
+          const ratingDiff = (Number(b.rating) || 0) - (Number(a.rating) || 0);
+          if (ratingDiff !== 0) return ratingDiff;
+          return (Number(b.reviewsCount) || 0) - (Number(a.reviewsCount) || 0);
+        })
+        .slice(0, 3),
     [allStores, usableUserLocation, id]
   );
   const gallery = useMemo(() => getStoreGallery(store), [store]);
@@ -1776,16 +1786,10 @@ const StorePage = () => {
         )}
       </section>
 
-      {/* ===== CHI NHÁNH KHÁC (GẦN BẠN) ===== */}
+      {/* ===== CHI NHÁNH ĐỀ XUẤT CHO BẠN ===== */}
       <section className="sp-container sp-others">
         <h2 className="sp-h2">
-          {userLocation
-            ? isVi
-              ? 'Chi nhánh khác gần bạn (Gần → Xa)'
-              : 'Other stores near you (Nearest first)'
-            : isVi
-            ? 'Chi nhánh khác'
-            : 'Other stores'}
+          {isVi ? 'Chi nhánh đề xuất cho bạn' : 'Recommended stores'}
         </h2>
         <div className="sp-others-grid">
           {otherStores.map((s) => {
