@@ -861,17 +861,9 @@ const StorePage = () => {
       setResult({ type: 'err', text: isVi ? 'Nội dung cần ít nhất 10 ký tự.' : 'Message must be at least 10 characters.' });
       return;
     }
-    if (!isStoreOpen) {
-      setResult({
-        type: 'err',
-        text: isVi
-          ? 'Chi nhánh này hiện đang tạm nghỉ nhận đơn trực tuyến, vui lòng chọn chi nhánh khác!'
-          : 'This branch is temporarily closed for online bookings, please choose another branch!',
-      });
-      return;
-    }
 
-    if (!isValidVNPhone(booking.phone)) {
+    const rawContactPhone = contact.phone.trim();
+    if (rawContactPhone && !isValidVNPhone(rawContactPhone)) {
       setResult({
         type: 'err',
         text: isVi
@@ -881,15 +873,16 @@ const StorePage = () => {
       return;
     }
 
+    const cleanContactPhone = rawContactPhone ? normalizeVNPhone(rawContactPhone) : '';
     setLoading(true);
     setResult(null);
     try {
       await submitContactAPI({
         name: contact.name.trim(),
         email: contact.email.trim(),
-        phone: contact.phone.trim(),
+        phone: cleanContactPhone,
         subject: `[${store.name}] ${isVi ? 'Liên hệ chi nhánh' : 'Store enquiry'}`,
-        message: `${contact.message.trim()}${contact.phone ? `\n\nSĐT: ${contact.phone.trim()}` : ''}\nChi nhánh: ${store.name} – ${store.address}`,
+        message: `${contact.message.trim()}${cleanContactPhone ? `\n\nSĐT: ${cleanContactPhone}` : ''}\nChi nhánh: ${store.name} – ${store.address}`,
         storeId: store.id,
         storeName: store.name,
         sessionId: contactSessionId,

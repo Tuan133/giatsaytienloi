@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 // ─── Reusable Zod field primitives ────────────────────────────────────────────
 
-const normalizeVNPhone = (raw) => {
+export const normalizeVNPhone = (raw) => {
   let cleaned = String(raw || '').trim().replace(/[\s().-]+/g, '');
   if (!cleaned) return '';
 
@@ -21,7 +21,7 @@ const normalizeVNPhone = (raw) => {
   return cleaned;
 };
 
-const isValidNormalizedVNPhone = (normalized) =>
+export const isValidNormalizedVNPhone = (normalized) =>
   /^0(3|5|7|8|9)\d{8}$/.test(normalized) || /^02\d{9}$/.test(normalized);
 
 const PHONE_ERR_MSG =
@@ -235,7 +235,7 @@ export const contactSchema = z.object({
     .min(2, 'Họ tên phải có ít nhất 2 ký tự!')
     .max(100, 'Họ tên quá dài!'),
   email: emailField,
-  phone: z.string().trim().max(30).optional().default(''),
+  phone: phoneOptionalVN,
   subject: z.string().trim().max(200, 'Tiêu đề quá dài!').optional(),
   message: z
     .string({ required_error: 'Nội dung tin nhắn là bắt buộc!' })

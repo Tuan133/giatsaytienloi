@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
 import { submitContactAPI } from '../services/api';
+import { normalizeVNPhone, isValidVNPhone } from '../utils/phone';
 import { IconAlert } from '../components/AppIcons';
 
 const ContactPage = () => {
@@ -16,10 +17,22 @@ const ContactPage = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const rawPhone = form.phone.trim();
+    if (rawPhone && !isValidVNPhone(rawPhone)) {
+      setErrorMessage(
+        lang === 'vi'
+          ? 'Số điện thoại không hợp lệ! Vui lòng nhập số Việt Nam (VD: 0901234567, +84901234567 hoặc 843511797).'
+          : 'Invalid phone number! Please enter a valid Vietnamese phone number.'
+      );
+      return;
+    }
     setLoading(true);
     setErrorMessage('');
     try {
-      await submitContactAPI(form);
+      await submitContactAPI({
+        ...form,
+        phone: rawPhone ? normalizeVNPhone(rawPhone) : '',
+      });
       setSubmitted(true);
     } catch (err) {
       setErrorMessage(err.message || 'Gửi lời nhắn thất bại. Vui lòng thử lại!');

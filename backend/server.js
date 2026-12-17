@@ -29,6 +29,8 @@ import {
   bookingSchema,
   contactSchema,
   adminCreateUserSchema,
+  normalizeVNPhone,
+  isValidNormalizedVNPhone,
 } from './middleware/validate.js';
 import errorHandler from './middleware/errorHandler.js';
 import { seedServices, seedDemoUsers } from './seedData.js';
@@ -774,11 +776,19 @@ app.put('/api/auth/me', protect, async (req, res, next) => {
     }
 
     if (phone !== undefined) {
-      const cleanPhone = String(phone || '').trim().slice(0, 20);
-      if (cleanPhone && !/^(0|\+84)[0-9\s.-]{8,14}$/.test(cleanPhone)) {
-        return res.status(400).json({ success: false, message: 'Số điện thoại Việt Nam không hợp lệ!' });
+      const rawPhone = String(phone || '').trim();
+      if (!rawPhone) {
+        updateData.phone = '';
+      } else {
+        const normalizedPhone = normalizeVNPhone(rawPhone);
+        if (!isValidNormalizedVNPhone(normalizedPhone)) {
+          return res.status(400).json({
+            success: false,
+            message: 'Số điện thoại không hợp lệ! Vui lòng nhập số Việt Nam (VD: 0901234567, +84901234567 hoặc 843511797).',
+          });
+        }
+        updateData.phone = normalizedPhone;
       }
-      updateData.phone = cleanPhone;
     }
 
     if (typeof avatar === 'string') {
