@@ -962,7 +962,6 @@ const StorePage = () => {
             {result?.type === 'ok' && tab === 'booking' ? (
               <PaymentQRPanel
                 orderCode={result.code}
-                confirmToken={result.confirmToken}
                 amount={result.amount}
                 storeName={result.storeName}
                 lang={lang}

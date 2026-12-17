@@ -163,11 +163,11 @@ const BookingPage = () => {
     {
       icon: (
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <rect x="3" y="2" width="18" height="20" rx="3"/>
-          <circle cx="12" cy="13" r="5"/>
-          <path d="M12 10a3 3 0 0 0-3 3"/>
-          <circle cx="7" cy="5" r="1" fill="currentColor"/>
-          <circle cx="10" cy="5" r="1" fill="currentColor"/>
+          <rect x="3" y="2" width="18" height="20" rx="3" />
+          <circle cx="12" cy="13" r="5" />
+          <path d="M12 10a3 3 0 0 0-3 3" />
+          <circle cx="7" cy="5" r="1" fill="currentColor" />
+          <circle cx="10" cy="5" r="1" fill="currentColor" />
         </svg>
       ),
       label: t.header.domestic
@@ -175,8 +175,8 @@ const BookingPage = () => {
     {
       icon: (
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/>
-          <path d="m12 11 2 2 4-4"/>
+          <path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z" />
+          <path d="m12 11 2 2 4-4" />
         </svg>
       ),
       label: t.header.dryCleaning
@@ -184,10 +184,10 @@ const BookingPage = () => {
     {
       icon: (
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M2 4v16"/>
-          <path d="M2 8h18a2 2 0 0 1 2 2v10"/>
-          <path d="M2 17h20"/>
-          <path d="M6 8v9"/>
+          <path d="M2 4v16" />
+          <path d="M2 8h18a2 2 0 0 1 2 2v10" />
+          <path d="M2 17h20" />
+          <path d="M6 8v9" />
         </svg>
       ),
       label: t.header.linen
@@ -342,16 +342,16 @@ const BookingPage = () => {
     if (step === 1 && isAuthenticated && user) {
       const nameParts = (user.name || '').trim().split(' ');
       const firstName = nameParts.length > 1 ? nameParts.slice(0, -1).join(' ') : nameParts[0] || '';
-      const lastName  = nameParts.length > 1 ? nameParts[nameParts.length - 1] : '';
+      const lastName = nameParts.length > 1 ? nameParts[nameParts.length - 1] : '';
       const filled = [];
 
       setForm(f => {
         const updated = { ...f };
         if (!f.firstName && firstName) { updated.firstName = firstName; filled.push('firstName'); }
-        if (!f.lastName  && lastName)  { updated.lastName  = lastName;  filled.push('lastName');  }
-        if (!f.email     && user.email) { updated.email    = user.email; filled.push('email');     }
-        if (!f.phone     && user.phone) { updated.phone    = user.phone; filled.push('phone');     }
-        if (!f.address   && !userEditedAddressRef.current && user.address) {
+        if (!f.lastName && lastName) { updated.lastName = lastName; filled.push('lastName'); }
+        if (!f.email && user.email) { updated.email = user.email; filled.push('email'); }
+        if (!f.phone && user.phone) { updated.phone = user.phone; filled.push('phone'); }
+        if (!f.address && !userEditedAddressRef.current && user.address) {
           updated.address = user.address;
           filled.push('address');
         }
@@ -360,7 +360,7 @@ const BookingPage = () => {
 
       if (filled.length > 0) setAutoFilledFields(filled);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, isAuthenticated, user]);
 
   const handle = (e) => {
@@ -386,7 +386,7 @@ const BookingPage = () => {
 
   // Toggle: click lại item đã chọn → bỏ chọn (tùy chọn, không bắt buộc)
   const setDetergent = (name) => setForm(f => ({ ...f, detergent: f.detergent === name ? '' : name }));
-  const setSoftener  = (name) => setForm(f => ({ ...f, softener:  f.softener  === name ? '' : name }));
+  const setSoftener = (name) => setForm(f => ({ ...f, softener: f.softener === name ? '' : name }));
   const setDelivery = (speed) => setForm(f => ({
     ...f,
     deliverySpeed: speed,
@@ -507,7 +507,6 @@ const BookingPage = () => {
           <div className="booking-card">
             <PaymentQRPanel
               orderCode={orderCode}
-              confirmToken={createdPaymentMeta.confirmToken}
               amount={createdPaymentMeta.amount}
               storeName={createdPaymentMeta.storeName}
               lang={lang}
@@ -762,8 +761,8 @@ const BookingPage = () => {
                             ? 'Đang tự động lấy vị trí hiện tại...'
                             : 'Automatically detecting current location...'
                           : lang === 'vi'
-                          ? 'Số 123 Đường Nguyễn Huệ, Phường Bến Nghé, Quận 1, TP.HCM'
-                          : '123 Main Street, Suite 400, Central City'
+                            ? 'Số 123 Đường Nguyễn Huệ, Phường Bến Nghé, Quận 1, TP.HCM'
+                            : '123 Main Street, Suite 400, Central City'
                       }
                     />
                     {showAddrSuggestions && addrSuggestions.length > 0 && (

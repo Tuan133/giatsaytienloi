@@ -110,7 +110,10 @@ const PORT = process.env.PORT || 5001;
 // 2. Bảo mật HTTP Headers (Helmet)
 app.use(helmet());
 
-// 3. Làm sạch key nguy hiểm ($, __proto__, constructor, prototype) trong dữ liệu đầu vào
+// 3. Parse JSON body trước khi lọc key nguy hiểm
+app.use(express.json({ limit: '6mb' }));
+
+// 4. Làm sạch key nguy hiểm ($, __proto__, constructor, prototype) trong dữ liệu đầu vào
 const stripUnsafeKeys = (val) => {
   if (!val || typeof val !== 'object') return val;
   if (Array.isArray(val)) return val.map(stripUnsafeKeys);
@@ -123,6 +126,13 @@ const stripUnsafeKeys = (val) => {
 };
 app.use((req, _res, next) => {
   if (req.body && typeof req.body === 'object') req.body = stripUnsafeKeys(req.body);
+  if (req.query && typeof req.query === 'object') {
+    for (const k of Object.keys(req.query)) {
+      if (k.startsWith('$') || k === '__proto__' || k === 'constructor' || k === 'prototype') {
+        delete req.query[k];
+      }
+    }
+  }
   next();
 });
 
@@ -205,9 +215,14 @@ const locationLimiter = rateLimit({
   message: { success: false, message: 'Quá nhiều yêu cầu tra cứu vị trí, vui lòng đợi ít giây!' }
 });
 
-app.use('/api', limiter);
+const paymentStatusLimiter = rateLimit({
+  windowMs: 5 * 60 * 1000,
+  max: 180,
+  skip: (req) => isDev || req.ip === '127.0.0.1' || req.ip === '::1' || req.ip === '::ffff:127.0.0.1',
+  message: { success: false, message: 'Quá nhiều yêu cầu kiểm tra trạng thái thanh toán, vui lòng đợi ít phút!' }
+});
 
-app.use(express.json({ limit: '6mb' }));
+app.use('/api', limiter);
 
 // ─── HEALTH CHECK ─────────────────────────────────────────────────────────────
 
@@ -655,7 +670,7 @@ app.post('/api/auth/login', authLimiter, validate(loginSchema), async (req, res,
  * Làm mới Access Token bằng Refresh Token
  * Public - Dùng refreshToken từ body
  */
-app.post('/api/auth/refresh-token', async (req, res, next) => {
+app.post('/api/auth/refresh-token', authLimiter, async (req, res, next) => {
   try {
     const { refreshToken } = req.body;
 
@@ -1111,7 +1126,7 @@ const calculateDistanceShippingFee = (distanceKm) => {
  * Tạo đơn đặt dịch vụ mới
  * Public - Không cần đăng nhập (hoặc tự động liên kết nếu có token)
  */
-app.post('/api/bookings', validate(bookingSchema), async (req, res, next) => {
+app.post('/api/bookings', publicWriteLimiter, validate(bookingSchema), async (req, res, next) => {
   try {
     // req.body đã được validate & sanitize bởi Zod (bookingSchema)
     const { serviceType } = req.body;
@@ -1353,7 +1368,6 @@ const buildPaymentStatusPayload = (booking) => {
     paymentAmountPaid,
     remainingAmount: Math.max(0, totalAmount - paymentAmountPaid),
     paymentConfirmedAt: booking.paymentConfirmedAt || null,
-    paymentTransactionId: booking.paymentTransactionId || '',
     paymentGateway: booking.paymentGateway || '',
     paymentNote: booking.paymentNote || '',
   };
@@ -1378,7 +1392,7 @@ const safeSecretEquals = (provided, expected) => {
  * Frontend polling kiểm tra đơn đã nhận tiền chuyển khoản QR chưa
  * Public
  */
-app.get('/api/bookings/:orderCode/payment-status', async (req, res, next) => {
+app.get('/api/bookings/:orderCode/payment-status', paymentStatusLimiter, async (req, res, next) => {
   try {
     const rawCode = (req.params.orderCode || '').trim();
     const booking = await findBookingByOrderCode(rawCode);
@@ -2016,25 +2030,42 @@ app.get('/api/contact/my-store-thread', async (req, res, next) => {
       return res.json({ success: true, data: [] });
     }
 
-    const identity = await resolveChatIdentity(req, cleanSessionId);
-    if (!identity || identity.isAdmin) {
+    const validGuestSid = cleanSessionId.length >= 16 ? cleanSessionId : '';
+    const identity = await resolveChatIdentity(req);
+    if (identity?.isAdmin) {
       return res.json({ success: true, data: [] });
     }
-
-    const validGuestSid = cleanSessionId.length >= 16 ? cleanSessionId : '';
+    if (!identity?.user && !validGuestSid) {
+      return res.json({ success: true, data: [] });
+    }
 
     const storeDoc = await findStoreByIdentifier(storeIdParam);
     const targetIds = new Set([storeIdParam, storeDoc?.storeId].filter(Boolean));
     const targetNames = new Set([storeDoc?.storeName, storeDoc?.storeNameEn].filter(Boolean));
 
-    const allContacts = await Contact.find().sort({ createdAt: 1 });
-    const matched = allContacts.filter((c) => {
+    const queryIds = [...targetIds];
+    const queryBuckets = await Promise.all([
+      ...queryIds.map((sid) => Contact.find({ storeId: sid })),
+      ...(storeDoc?.storeName ? [Contact.find({ storeName: storeDoc.storeName })] : []),
+    ]);
+    const seenContactIds = new Set();
+    const candidateContacts = [];
+    for (const bucket of queryBuckets) {
+      for (const c of bucket) {
+        if (!c || seenContactIds.has(c._id)) continue;
+        seenContactIds.add(c._id);
+        candidateContacts.push(c);
+      }
+    }
+    candidateContacts.sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
+
+    const matched = candidateContacts.filter((c) => {
       const storeMatch =
         (c.storeId && targetIds.has(c.storeId)) ||
         (!c.storeId && c.storeName && targetNames.has(c.storeName));
       if (!storeMatch) return false;
 
-      if (identity.user) {
+      if (identity?.user) {
         if (c.userId) return c.userId === identity.customerId;
         const emailMatch =
           Boolean(identity.customerEmail) &&
@@ -2700,8 +2731,12 @@ app.post('/api/reviews', protect, authorize('CUSTOMER'), async (req, res, next) 
     await booking.save();
 
     if (storeDoc) {
-      const allStoreReviews = await Review.find();
-      const matchedReviews = allStoreReviews.filter((r) => bookingMatchesTargetStore(r, canonicalStoreId, storeDoc));
+      const storeReviews = canonicalStoreId
+        ? await Review.find({ storeId: canonicalStoreId })
+        : canonicalStoreName
+          ? await Review.find({ storeName: canonicalStoreName })
+          : [];
+      const matchedReviews = storeReviews.filter((r) => bookingMatchesTargetStore(r, canonicalStoreId, storeDoc));
       const count = matchedReviews.length;
       const avg = count > 0
         ? Number((matchedReviews.reduce((s, r) => s + (Number(r.rating) || 0), 0) / count).toFixed(1))

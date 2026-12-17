@@ -39,7 +39,7 @@ const errorHandler = (err, req, res, _next) => {
   }
   if (err.type === 'entity.too.large') {
     statusCode = 413;
-    message = 'Kích thước request quá lớn! Giới hạn tối đa là 10KB.';
+    message = 'Kích thước request quá lớn! Giới hạn tối đa là 6MB.';
   }
 
   // ── Log lỗi ra console ─────────────────────────────────────────────────────
@@ -54,9 +54,14 @@ const errorHandler = (err, req, res, _next) => {
   }
 
   // ── Response ───────────────────────────────────────────────────────────────
+  const clientMessage =
+    !isDev && statusCode >= 500
+      ? 'Lỗi máy chủ nội bộ! Vui lòng thử lại sau.'
+      : message;
+
   const response = {
     success: false,
-    message,
+    message: clientMessage,
   };
 
   // Chỉ thêm stack trace trong môi trường development
