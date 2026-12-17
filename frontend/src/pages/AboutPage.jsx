@@ -36,7 +36,7 @@ const AboutPage = () => {
         </svg>
       ),
       title: 'Tiện Lợi',
-      desc: 'Giao nhận tận nơi từ 07:00 – 22:00 hằng ngày (tiêu chuẩn 24h hoặc siêu tốc 2h), phí ship minh bạch theo km: 15.000₫ cho 2 km đầu, +5.000₫ mỗi km tiếp theo.'
+      desc: 'Giao nhận tận nơi từ 07:00 – 22:00 hằng ngày với tùy chọn giao tiêu chuẩn trong 24 giờ hoặc giao siêu tốc trong 2 giờ.'
     },
     {
       icon: (
@@ -101,7 +101,7 @@ const AboutPage = () => {
         </svg>
       ),
       title: 'Convenience',
-      desc: 'Doorstep pick-up & return daily (07:00 – 22:00), 24h standard or 2h express, with transparent distance-based shipping (15,000₫ for first 2 km, +5,000₫/km).'
+      desc: 'Doorstep pick-up and return daily from 07:00 to 22:00, with 24-hour standard or 2-hour express delivery.'
     },
     {
       icon: (
@@ -259,8 +259,8 @@ const AboutPage = () => {
               </p>
               <p>
                 {lang === 'vi'
-                  ? 'Từ định vị cửa hàng gần bạn, tính phí giao nhận minh bạch theo km (15.000₫ cho 2 km đầu, +5.000₫/km tiếp theo), chọn ký đồ & nước giặt/xả, thanh toán VietQR đến theo dõi ảnh bàn giao theo thời gian thực — mọi thao tác đều gọn nhẹ ngay trên web.'
-                  : 'From nearest-store matching and transparent distance-based delivery (15,000₫ for the first 2 km, +5,000₫/km thereafter) to custom weight, detergent/softener selection, VietQR transfer, and live photo-verified tracking — everything works smoothly online.'
+                  ? 'Từ định vị cửa hàng gần bạn, chọn ký đồ & nước giặt/xả, thanh toán VietQR đến theo dõi ảnh bàn giao theo thời gian thực — mọi thao tác đều gọn nhẹ ngay trên web.'
+                  : 'From nearest-store matching and custom weight, detergent/softener selection to VietQR transfer and live photo-verified tracking — everything works smoothly online.'
                 }
               </p>
 
@@ -268,7 +268,7 @@ const AboutPage = () => {
                 {[
                   { strong: '07:00 – 22:00', span: lang === 'vi' ? 'Mở Cửa Hằng Ngày' : 'Daily Hours' },
                   { strong: '2h / 24h', span: lang === 'vi' ? 'Siêu Tốc & Tiêu Chuẩn' : 'Express & Standard' },
-                  { strong: '15.000₫', span: lang === 'vi' ? 'Phí Giao 2km Đầu' : 'First 2km Delivery' },
+                  { strong: lang === 'vi' ? '6 Bước' : '6 Steps', span: lang === 'vi' ? 'Theo Dõi Realtime' : 'Live Tracking' },
                 ].map(s => (
                   <div key={s.span} className="about-stat">
                     <strong>{s.strong}</strong>
