@@ -611,7 +611,6 @@ const StorePage = () => {
     ? calculateDistanceKm(usableUserLocation.lat, usableUserLocation.lng, store.lat, store.lng)
     : null;
   const isStoreOpen = store.isOpen !== false;
-  const storeFixedSlot = store.fixedTimeSlot || FIXED_TIME_SLOT;
   const storeExpressFee = typeof store.expressFee === 'number' ? store.expressFee : 30000;
   const shippingInfo = calculateDistanceShippingFee(distanceKm);
   const expressSurcharge = booking.timeMode === 'express' ? storeExpressFee : 0;
@@ -758,13 +757,9 @@ const StorePage = () => {
     setLoading(true);
     setResult(null);
     const isExpress = booking.timeMode === 'express';
-    const isFixedPassedToday =
-      booking.pickupDate === freshToday && freshNowMin + PICKUP_LEAD_MIN > scheduleMeta.fixedStartMin;
     const computedPickupTime = isExpress
       ? `Siêu tốc: ${formatMin(booking.expressPickup)} nhận - ${formatMin(booking.expressDelivery)} trả`
-      : isFixedPassedToday
-        ? 'Giao trong 1 ngày (trong vòng 24 giờ)'
-        : storeFixedSlot;
+      : 'Giao trong 1 ngày (trong vòng 24 giờ)';
 
     try {
       let finalLat = typeof usableUserLocation?.lat === 'number' ? usableUserLocation.lat : null;
@@ -1123,11 +1118,7 @@ const StorePage = () => {
                       </span>
                     </div>
                     <small>
-                      {scheduleMeta.isSelectedToday && nowMin + PICKUP_LEAD_MIN > scheduleMeta.fixedStartMin
-                        ? isVi
-                          ? 'Nhận & giao trong vòng 24 giờ'
-                          : 'Pickup & return within 24h'
-                        : storeFixedSlot}
+                      {isVi ? 'Nhận & giao trong vòng 24 giờ' : 'Pickup & return within 24h'}
                     </small>
                   </button>
 

@@ -77,7 +77,6 @@ const buildInitialFormFromData = (profile, fallbackStore) => {
       Array.isArray(profile?.enabledServiceTypes)
         ? profile.enabledServiceTypes
         : fallbackStore?.enabledServiceTypes || [],
-    fixedTimeSlot: profile?.fixedTimeSlot || '',
     expressFee: typeof profile?.expressFee === 'number' ? String(profile.expressFee) : '',
     isOpen: profile?.isOpen !== false,
   };
@@ -362,7 +361,7 @@ const StorePortalPage = () => {
       const res = await updateStoreProfileAPI(payload);
       if (res?.success && res.data) {
         updateUser(res.data);
-        showNotice('ok', 'Đã lưu toàn bộ thông tin & hình ảnh cửa hàng lên Firebase thành công!');
+        showNotice('ok', 'Đã lưu toàn bộ thông tin & hình ảnh cửa hàng thành công!');
       }
     } catch (err) {
       showNotice('err', err.message || 'Lưu thông tin cửa hàng thất bại!');
@@ -1198,7 +1197,7 @@ const StorePortalPage = () => {
                 <div className="spp-section-head">
                   <div>
                     <h3>3. Dịch vụ nhận đặt & Phí giao nhận</h3>
-                    <p>Chọn các nhóm dịch vụ tiệm đang phục vụ, khung giờ và phụ phí giao nhanh.</p>
+                    <p>Chọn các nhóm dịch vụ tiệm đang phục vụ và phụ phí giao nhanh.</p>
                   </div>
                 </div>
 
@@ -1225,38 +1224,26 @@ const StorePortalPage = () => {
                   </div>
                 </div>
 
-                {/* Khung giờ & phụ phí */}
-                <div className="spp-form-row" style={{ marginTop: 16 }}>
-                  <div className="spp-field">
-                    <label className="spp-label">Khung giờ nhận &amp; trả cố định (Giao trong 1 ngày)</label>
-                    <input
-                      className="spp-input"
-                      name="fixedTimeSlot"
-                      value={storeForm.fixedTimeSlot}
-                      onChange={onFieldChange}
-                      placeholder="VD: 09:00 nhận - 17:00 trả"
-                    />
+                {/* Phụ phí giao siêu tốc */}
+                <div className="spp-field" style={{ marginTop: 16 }}>
+                  <div className="spp-label-row">
+                    <label className="spp-label" style={{ margin: 0 }}>Phụ phí giao siêu tốc (VNĐ)</label>
+                    {storeForm.expressFee !== '' && (
+                      <span className="spp-inline-badge">
+                        {(Number(storeForm.expressFee) || 0).toLocaleString('vi-VN')}₫
+                      </span>
+                    )}
                   </div>
-                  <div className="spp-field">
-                    <div className="spp-label-row">
-                      <label className="spp-label" style={{ margin: 0 }}>Phụ phí giao siêu tốc (VNĐ)</label>
-                      {storeForm.expressFee !== '' && (
-                        <span className="spp-inline-badge">
-                          {(Number(storeForm.expressFee) || 0).toLocaleString('vi-VN')}₫
-                        </span>
-                      )}
-                    </div>
-                    <input
-                      type="number"
-                      min="0"
-                      step="1000"
-                      className="spp-input"
-                      name="expressFee"
-                      value={storeForm.expressFee}
-                      onChange={onFieldChange}
-                      placeholder="VD: 30000"
-                    />
-                  </div>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1000"
+                    className="spp-input"
+                    name="expressFee"
+                    value={storeForm.expressFee}
+                    onChange={onFieldChange}
+                    placeholder="VD: 30000"
+                  />
                 </div>
 
                 {/* Tags hiển thị trên thẻ */}
@@ -1347,7 +1334,7 @@ const StorePortalPage = () => {
                   className="spp-btn primary"
                   style={{ width: '100%', padding: '14px 20px', fontSize: 15 }}
                 >
-                  {savingStore ? 'Đang lưu lên Firebase...' : '✓ Lưu toàn bộ thay đổi cửa hàng'}
+                  {savingStore ? 'Đang lưu...' : '✓ Lưu toàn bộ thay đổi cửa hàng'}
                 </button>
               </div>
             </div>
@@ -1360,7 +1347,7 @@ const StorePortalPage = () => {
                   <span>Lưu thay đổi cửa hàng</span>
                 </strong>
                 <p style={{ fontSize: 13, color: '#64748b', margin: '0 0 14px', lineHeight: 1.5 }}>
-                  Mọi chỉnh sửa sẽ được đồng bộ ngay lên Firebase Cloud Firestore và hiển thị cho khách hàng.
+                  Mọi chỉnh sửa sẽ được cập nhật và hiển thị trực tiếp cho khách hàng.
                 </p>
                 <button
                   type="submit"
@@ -1368,7 +1355,7 @@ const StorePortalPage = () => {
                   className="spp-btn primary"
                   style={{ width: '100%', padding: '13px 18px', fontSize: 14.5 }}
                 >
-                  {savingStore ? 'Đang lưu lên Firebase...' : '✓ Lưu toàn bộ thay đổi'}
+                  {savingStore ? 'Đang lưu...' : '✓ Lưu toàn bộ thay đổi'}
                 </button>
               </div>
 
