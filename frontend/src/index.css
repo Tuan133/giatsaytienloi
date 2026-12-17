@@ -1011,37 +1011,36 @@ select {
   background: linear-gradient(90deg, #046e6e 0%, #058080 50%, #069494 100%);
   padding: 18px 0;
   overflow: hidden;
+  width: 100%;
   box-shadow: 0 4px 15px rgba(4, 110, 110, 0.2);
 }
 
 .trust-bar-inner {
   display: flex;
+  flex-wrap: nowrap;
   align-items: center;
   width: max-content;
-  animation: scroll-x 32s linear infinite;
+  animation: scroll-x 50s linear infinite;
   will-change: transform;
   white-space: nowrap;
 }
 
 .trust-bar-group {
   display: flex;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 40px;
   padding-right: 40px;
   flex-shrink: 0;
 }
 
-.trust-bar:hover .trust-bar-inner {
-  animation-play-state: paused;
-}
-
 @keyframes scroll-x {
   0% {
-    transform: translateX(0);
+    transform: translate3d(0, 0, 0);
   }
 
   100% {
-    transform: translateX(-50%);
+    transform: translate3d(-50%, 0, 0);
   }
 }
 

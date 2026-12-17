@@ -254,12 +254,14 @@ const HomePage = () => {
         <div className="trust-bar-inner">
           {[0, 1].map((dupIdx) => (
             <div key={dupIdx} className="trust-bar-group" aria-hidden={dupIdx === 1}>
-              {[...t.trustBar, ...t.trustBar].map((item, i) => (
-                <span key={`${dupIdx}-${i}`} className="trust-item">
-                  <span className="trust-dot" />
-                  <strong>{item}</strong>
-                </span>
-              ))}
+              {Array.from({ length: 5 }, () => t.trustBar)
+                .flat()
+                .map((item, i) => (
+                  <span key={`${dupIdx}-${i}`} className="trust-item">
+                    <span className="trust-dot" />
+                    <strong>{item}</strong>
+                  </span>
+                ))}
             </div>
           ))}
         </div>
