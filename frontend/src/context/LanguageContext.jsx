@@ -4,7 +4,7 @@ const LanguageContext = createContext();
 
 export const translations = {
   vi: {
-    topBar: 'Giao & Nhận Hàng Miễn Phí Trên Toàn Sài Gòn',
+    topBar: 'Giao Nhận Tận Nơi Toàn TP.HCM • Từ 15.000₫ / 2km Đầu',
     header: {
       aboutUs: 'Về Chúng Tôi',
       aboutJims: "Về giatsaytienloi",
@@ -63,13 +63,13 @@ export const translations = {
     whoWeAre: {
       badge: "Về giatsaytienloi",
       title: 'Dịch Vụ Giặt Ủi Di Động Nhận & Giao Tận Nơi Được Tin Tưởng Nhất tại Sài Gòn',
-      desc1: "giatsaytienloi đã và đang cách mạng hóa cách người dân Sài Gòn xử lý công việc giặt ủi. Chúng tôi kết hợp giặt sạch tiêu chuẩn chuyên nghiệp với sự tiện lợi tối đa khi giao nhận miễn phí tận nơi — tất cả trong 24 giờ.",
-      desc2: 'Cho dù là quần áo gia đình hàng ngày, nhu cầu doanh nghiệp hay chăm sóc vải vóc đặc biệt, đội ngũ đối tác nhượng quyền được đào tạo của chúng tôi luôn mang lại chất lượng vượt trội đến tận cửa nhà bạn.',
+      desc1: "giatsaytienloi giúp bạn đặt lịch giặt sấy giao nhận tận nơi nhanh chóng tại TP.HCM. Hệ thống tự định vị chi nhánh gần bạn, tính phí ship minh bạch theo khoảng cách GPS (từ 15.000₫ cho 2 km đầu) và trả đồ trong 24 giờ hoặc siêu tốc 2 giờ.",
+      desc2: 'Bạn có thể chủ động ước lượng ký đồ, chọn nước giặt Organic/khử khuẩn/em bé, nước xả yêu thích, thanh toán VietQR tiện lợi và theo dõi shipper giao nhận qua ảnh chụp thực tế từng chặng.',
       features: [
-        'Giao & Nhận Miễn Phí Toàn Sài Gòn',
-        'Dịch Vụ Giặt, Sấy & Gấp Gọn',
-        'Sản Phẩm Thân Thiện Môi Trường',
-        'Trả Hàng Nhanh Trong 24 Giờ',
+        'Phí Giao Nhận Minh Bạch Theo Km',
+        'Định Vị Chi Nhánh Gần Bạn Nhất',
+        'Tùy Chọn Ký Đồ, Nước Giặt & Xả',
+        'Giao Chuẩn 24h & Siêu Tốc 2h',
       ],
       btnLearn: 'Tìm Hiểu Thêm Về Chúng Tôi',
     },
@@ -193,7 +193,7 @@ export const translations = {
       heroTitle: 'Dịch Vụ Giặt Ủi Của Chúng Tôi',
       heroSubtitle: 'Dịch vụ giặt ủi nhận tận nơi toàn diện trên Toàn Sài Gòn — từ giặt quần áo gia đình đến dịch vụ thương mại chuyên nghiệp.',
       ctaTitle: 'Sẵn Sàng Trải Nghiệm Sự Khác Biệt Từ giatsaytienloi?',
-      ctaSubtitle: 'Nhận báo giá miễn phí trong 2 giờ. Giao nhận tận nơi miễn phí toàn Sài Gòn!',
+      ctaSubtitle: 'Phí giao nhận minh bạch theo km (chỉ từ 15.000₫ cho 2 km đầu). Đặt lịch nhanh ngay trên web!',
     },
     contactPage: {
       heroTitle: 'Liên Hệ Với Chúng Tôi',
@@ -211,7 +211,7 @@ export const translations = {
     },
   },
   en: {
-    topBar: 'FREE Pick-Up & Delivery Sài Gòn',
+    topBar: 'Doorstep Pick-Up & Delivery in HCMC • From 15,000₫ / First 2km',
     header: {
       aboutUs: 'About Us',
       aboutJims: "About giatsaytienloi",
@@ -270,13 +270,13 @@ export const translations = {
     whoWeAre: {
       badge: "About giatsaytienloi",
       title: "Sài Gòn's Most Trusted Mobile Laundry Pick-Up & Delivery Service",
-      desc1: "giatsaytienloi has been revolutionising the way Sài Gòn households handle their laundry. We combine professional-grade cleaning with the ultimate convenience of free pick-up and delivery — all within 24 hours.",
-      desc2: 'Whether it\'s everyday household laundry, commercial needs, or specialised care for delicate fabrics, our trained franchisees deliver exceptional quality right to your door.',
+      desc1: "giatsaytienloi makes doorstep laundry pick-up and delivery effortless across Ho Chi Minh City. The system finds your nearest store, calculates transparent GPS distance-based delivery fees (from 15,000₫ for the first 2 km), and returns your laundry in 24h standard or 2h express.",
+      desc2: 'Customize your order by estimated weight, detergent & softener choices, pay quickly via VietQR, and track every stage with live pickup and arrival photos.',
       features: [
-        'Free Pick-up & Delivery Sài Gòn',
-        'Wash, Dry & Fold Service',
-        'Eco-Friendly Products',
-        '24-Hour Turnaround',
+        'Transparent Distance-Based Delivery',
+        'Nearest Store Matching',
+        'Custom Weight, Detergent & Softener',
+        '24h Standard & 2h Express',
       ],
       btnLearn: 'Learn More About Us',
     },
@@ -400,7 +400,7 @@ export const translations = {
       heroTitle: 'Our Laundry Services',
       heroSubtitle: 'Comprehensive pick-up laundry services across Sài Gòn — from everyday household washing to specialist commercial and care facility laundry.',
       ctaTitle: 'Ready to Experience the giatsaytienloi Difference?',
-      ctaSubtitle: 'Get a free quote within 2 hours. Free pick-up & delivery Sài Gòn!',
+      ctaSubtitle: 'Transparent distance-based delivery (from 15,000₫ for the first 2 km). Book online in seconds!',
     },
     contactPage: {
       heroTitle: 'Contact Us',

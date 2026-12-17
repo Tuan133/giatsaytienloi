@@ -14,7 +14,7 @@ const AboutPage = () => {
         </svg>
       ),
       title: 'Tin Tưởng',
-      desc: 'Tất cả các đối tác nhượng quyền đều được xác minh lý lịch bởi cảnh sát và có bảo hiểm đầy đủ.'
+      desc: 'Hệ thống cửa hàng và shipper đối tác được Admin xét duyệt rõ ràng, theo dõi lộ trình trực tiếp và chụp ảnh bàn giao từng chặng.'
     },
     {
       icon: (
@@ -24,7 +24,7 @@ const AboutPage = () => {
         </svg>
       ),
       title: 'Chất Lượng',
-      desc: 'Chúng tôi sử dụng nước giặt thân thiện môi trường cao cấp và máy móc hiện đại.'
+      desc: 'Khách hàng chủ động chọn nước giặt (Organic sinh học, sạch sâu khử khuẩn, dịu nhẹ em bé), nước xả và ước lượng ký đồ ngay khi đặt.'
     },
     {
       icon: (
@@ -36,7 +36,7 @@ const AboutPage = () => {
         </svg>
       ),
       title: 'Tiện Lợi',
-      desc: 'Giao nhận tận nơi - giải quyết việc giặt ủi nhẹ nhàng.'
+      desc: 'Giao nhận tận nơi từ 07:00 – 22:00 hằng ngày (tiêu chuẩn 24h hoặc siêu tốc 2h), phí ship minh bạch theo km: 15.000₫ cho 2 km đầu, +5.000₫ mỗi km tiếp theo.'
     },
     {
       icon: (
@@ -46,7 +46,7 @@ const AboutPage = () => {
         </svg>
       ),
       title: 'Bền Vững',
-      desc: 'Cam kết sử dụng các sản phẩm vệ sinh thân thiện môi trường sản xuất tại Sài Gòn.'
+      desc: 'Ưu tiên dòng nước giặt Organic sinh học thân thiện làn da và môi trường, hỗ trợ tùy chọn không dùng nước xả vải cho đồ nhạy cảm.'
     },
     {
       icon: (
@@ -55,7 +55,7 @@ const AboutPage = () => {
         </svg>
       ),
       title: 'Tận Tâm',
-      desc: 'Trung tâm hỗ trợ tại Sài Gòn sẵn sàng giải đáp mọi thắc mắc của bạn.'
+      desc: 'Hỗ trợ nhắn tin realtime trực tiếp với Admin và liên hệ từng chi nhánh, đồng hành giải đáp mọi thắc mắc trong suốt quá trình giặt sấy.'
     },
     {
       icon: (
@@ -65,8 +65,8 @@ const AboutPage = () => {
           <path d="m9 8 2 2 4-4"/>
         </svg>
       ),
-      title: 'Bảo Hành',
-      desc: 'Được bảo chứng bởi Cam Kết Chất Lượng giatsaytienloi — nếu chưa hài lòng, chúng tôi sẽ xử lý lại miễn phí.'
+      title: 'Minh Bạch',
+      desc: 'Theo dõi đầy đủ 6 giai đoạn xử lý đơn kèm ảnh chụp nhận hàng, ảnh giao tới tiệm, thanh toán VietQR nhanh gọn và đánh giá thực tế.'
     },
   ];
 
@@ -79,7 +79,7 @@ const AboutPage = () => {
         </svg>
       ),
       title: 'Trust',
-      desc: 'All franchisees are police-checked and fully insured for your peace of mind.'
+      desc: 'Partner stores and shippers are verified by Admin, with live tracking and photo proof at pickup and store arrival.'
     },
     {
       icon: (
@@ -89,7 +89,7 @@ const AboutPage = () => {
         </svg>
       ),
       title: 'Quality',
-      desc: 'We use premium eco-friendly detergents and professional-grade equipment for exceptional results.'
+      desc: 'Customize your wash with Organic, Deep Clean, or Baby-Gentle detergents, preferred softeners, and estimated weight tiers.'
     },
     {
       icon: (
@@ -101,7 +101,7 @@ const AboutPage = () => {
         </svg>
       ),
       title: 'Convenience',
-      desc: 'Free pick-up and delivery within 24 hours — laundry sorted without the hassle.'
+      desc: 'Doorstep pick-up & return daily (07:00 – 22:00), 24h standard or 2h express, with transparent distance-based shipping (15,000₫ for first 2 km, +5,000₫/km).'
     },
     {
       icon: (
@@ -111,7 +111,7 @@ const AboutPage = () => {
         </svg>
       ),
       title: 'Sustainability',
-      desc: 'Committed to Sài Gòn-made, environmentally friendly cleaning products.'
+      desc: 'Eco-friendly organic bio detergent options safe for sensitive skin, plus a no-softener choice.'
     },
     {
       icon: (
@@ -120,7 +120,7 @@ const AboutPage = () => {
         </svg>
       ),
       title: 'Care',
-      desc: 'Sài Gòn-based support team ready to help with any questions or special requirements.'
+      desc: 'Live real-time chat with Admin and direct store support ready to assist you every step of the way.'
     },
     {
       icon: (
@@ -130,18 +130,18 @@ const AboutPage = () => {
           <path d="m9 8 2 2 4-4"/>
         </svg>
       ),
-      title: 'Guarantee',
-      desc: "Backed by giatsaytienloi Work Guarantee — if you're not satisfied, we'll make it right."
+      title: 'Transparency',
+      desc: 'Track 6 clear order stages with real pickup and store-arrival photos, VietQR payment, and verified reviews.'
     },
   ];
 
   const values = lang === 'vi' ? valuesVi : valuesEn;
 
   const serviceImages = [
-    { name: t.header.domestic, img: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=300&q=80' },
-    { name: t.header.commercial, img: 'https://images.unsplash.com/photo-1545173168-9f1947eebb7f?w=300&q=80' },
-    { name: t.header.ironing, img: 'https://images.unsplash.com/photo-1616587226960-4a03badbe8bf?w=300&q=80' },
-    { name: t.header.dryCleaning, img: 'https://images.unsplash.com/photo-1582735689369-4fe89db7114c?w=300&q=80' },
+    { name: lang === 'vi' ? 'Giặt Quần Áo' : 'Clothes Laundry', img: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=300&q=80' },
+    { name: lang === 'vi' ? 'Giặt Giày & Túi' : 'Shoes & Bags', img: 'https://images.unsplash.com/photo-1545173168-9f1947eebb7f?w=300&q=80' },
+    { name: lang === 'vi' ? 'Giặt Chăn Ga Gối' : 'Bedding & Pillows', img: 'https://images.unsplash.com/photo-1616587226960-4a03badbe8bf?w=300&q=80' },
+    { name: lang === 'vi' ? 'Giặt Hấp / Đồ Hiệu' : 'Dry Cleaning', img: 'https://images.unsplash.com/photo-1582735689369-4fe89db7114c?w=300&q=80' },
   ];
 
   return (
@@ -253,22 +253,22 @@ const AboutPage = () => {
               <h2>{lang === 'vi' ? 'Mang Dịch Vụ Giặt Ủi Chuyên Nghiệp Đến Tận Cửa Nhà Bạn' : 'Bringing Professional Laundry Services to Your Doorstep'}</h2>
               <p>
                 {lang === 'vi'
-                  ? "giatsaytienloi thuộc tập đoàn biểu tượng giatsaytienloi Group — mạng lưới nhượng quyền thương hiệu số một tại Sài Gòn với hơn 5,000 đối tác. Chúng tôi đưa sự chuyên nghiệp vào một trong những công việc thiết yếu nhất hàng ngày: giặt ủi."
-                  : "giatsaytienloi is part of the iconic giatsaytienloi Group — Sài Gòn's number one franchise network with over 5,000 franchisees. We bring professional care to everyday laundry."
+                  ? 'giatsaytienloi là nền tảng đặt lịch giặt sấy giao nhận tận nơi tại TP.HCM, kết nối trực tiếp khách hàng với hệ thống tiệm giặt gần nhất và đội ngũ shipper chuyên trách.'
+                  : 'giatsaytienloi is an on-demand doorstep laundry platform in Ho Chi Minh City, connecting customers directly with nearby partner stores and dedicated shippers.'
                 }
               </p>
               <p>
                 {lang === 'vi'
-                  ? 'Được thành lập trên nguyên tắc tin cậy, uy tín và chất lượng vượt trội, chúng tôi mang lại giải pháp giặt ủi di động cá nhân hóa cho hộ gia đình, doanh nghiệp và các cơ sở chăm sóc tại Sài Gòn.'
-                  : 'Founded on principles of trust and reliability, we provide personalised mobile laundry solutions across Sài Gòn.'
+                  ? 'Từ định vị cửa hàng gần bạn, tính phí giao nhận minh bạch theo km (15.000₫ cho 2 km đầu, +5.000₫/km tiếp theo), chọn ký đồ & nước giặt/xả, thanh toán VietQR đến theo dõi ảnh bàn giao theo thời gian thực — mọi thao tác đều gọn nhẹ ngay trên web.'
+                  : 'From nearest-store matching and transparent distance-based delivery (15,000₫ for the first 2 km, +5,000₫/km thereafter) to custom weight, detergent/softener selection, VietQR transfer, and live photo-verified tracking — everything works smoothly online.'
                 }
               </p>
 
               <div className="about-stats">
                 {[
-                  { strong: '500+', span: lang === 'vi' ? 'Đối Tác' : 'Franchisees' },
-                  { strong: '24 Giờ', span: lang === 'vi' ? 'Trả Hàng' : 'Turnaround' },
-                  { strong: '100K+', span: lang === 'vi' ? 'Khách Hàng' : 'Happy Customers' },
+                  { strong: '07:00 – 22:00', span: lang === 'vi' ? 'Mở Cửa Hằng Ngày' : 'Daily Hours' },
+                  { strong: '2h / 24h', span: lang === 'vi' ? 'Siêu Tốc & Tiêu Chuẩn' : 'Express & Standard' },
+                  { strong: '15.000₫', span: lang === 'vi' ? 'Phí Giao 2km Đầu' : 'First 2km Delivery' },
                 ].map(s => (
                   <div key={s.span} className="about-stat">
                     <strong>{s.strong}</strong>
