@@ -8,7 +8,7 @@
   min-height: 100dvh;
   background: linear-gradient(180deg, #dff4f4 0%, #eefafa 100%);
   color: #0f2929;
-  font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--font-sans);
   padding-bottom: 64px;
 }
 

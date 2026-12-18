@@ -6,7 +6,7 @@
   min-height: 100vh;
   background: linear-gradient(180deg, #e0f5f5 0%, #f3fbfb 50%, #f9fefe 100%);
   padding: 28px 0 64px;
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--font-sans);
   color: #0f2929;
 }
 
@@ -240,10 +240,12 @@
 }
 
 .shp-code {
-  font-size: 16px;
+  font-size: 15.5px;
   font-weight: 800;
   color: #046e6e;
-  font-family: ui-monospace, Consolas, monospace;
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
 }
 
 .shp-badge {

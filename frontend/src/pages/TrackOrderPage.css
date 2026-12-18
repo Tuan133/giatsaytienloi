@@ -21,7 +21,7 @@
   min-height: 84vh;
   background: linear-gradient(180deg, #e0f5f5 0%, #f4fcfc 42%, #f9fefe 100%);
   padding: 38px 0 80px;
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--font-sans);
   color: var(--cto-ink);
 }
 
@@ -38,9 +38,9 @@
 }
 
 .cto-title {
-  font-family: 'Playfair Display', Georgia, serif;
-  font-size: clamp(28px, 3.3vw, 40px);
-  font-weight: 700;
+  font-family: var(--font-sans);
+  font-size: clamp(26px, 3.1vw, 36px);
+  font-weight: 800;
   color: var(--cto-teal-900);
   margin: 0 0 8px;
   line-height: 1.2;
@@ -752,8 +752,9 @@
 }
 
 .cto-state-card h3 {
-  font-family: 'Playfair Display', Georgia, serif;
-  font-size: 23px;
+  font-family: var(--font-sans);
+  font-size: 21px;
+  font-weight: 800;
   color: var(--cto-teal-900);
   margin: 8px 0;
 }

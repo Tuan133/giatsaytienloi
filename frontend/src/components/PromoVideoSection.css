@@ -22,7 +22,7 @@
 
 .promo-video-eyebrow {
   display: inline-block;
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--font-sans);
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -36,9 +36,9 @@
 }
 
 .promo-video-title {
-  font-family: 'Playfair Display', Georgia, serif;
-  font-size: clamp(26px, 3vw, 36px);
-  font-weight: 700;
+  font-family: var(--font-sans);
+  font-size: clamp(24px, 2.8vw, 34px);
+  font-weight: 800;
   color: #073a3a;
   margin: 0;
   line-height: 1.25;
@@ -88,7 +88,7 @@
   color: #ffffff;
   border: none;
   padding: 0;
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--font-sans);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;

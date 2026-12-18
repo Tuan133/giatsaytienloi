@@ -8,6 +8,7 @@
 }
 
 :root {
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --primary: #069494;
   --primary-dark: #046e6e;
   --primary-light: #08b2b2;
@@ -36,7 +37,7 @@
 }
 
 body {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: var(--font-sans);
   color: var(--text-body);
   line-height: 1.6;
   overflow-x: hidden;
@@ -107,7 +108,7 @@ select {
   padding: 13px 32px;
   max-width: 100%;
   border-radius: 3px;
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-sans);
   font-size: 11.5px;
   font-weight: 500;
   letter-spacing: 0.16em;
@@ -859,7 +860,7 @@ select {
   border-radius: 10px;
   background: var(--white);
   color: var(--primary-dark);
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-sans);
   font-size: 13px;
   font-weight: 800;
   letter-spacing: 0.06em;
@@ -969,7 +970,7 @@ select {
   border-radius: 3px;
   background: transparent;
   color: var(--white);
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-sans);
   font-size: 12px;
   font-weight: 500;
   letter-spacing: 0.18em;
@@ -1079,7 +1080,7 @@ select {
   display: inline-flex;
   align-items: center;
   gap: 12px;
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-sans);
   font-size: 11px;
   font-weight: 500;
   letter-spacing: 0.22em;
@@ -1116,9 +1117,9 @@ select {
 }
 
 .reviews-badge-score {
-  font-family: 'Cormorant Garamond', serif;
-  font-size: 18px;
-  font-weight: 600;
+  font-family: var(--font-sans);
+  font-size: 15.5px;
+  font-weight: 700;
   color: var(--primary-dark);
   letter-spacing: -0.01em;
 }
@@ -1129,39 +1130,37 @@ select {
 }
 
 .reviews-badge-count {
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-sans);
   font-size: 12px;
   font-weight: 400;
   color: var(--text-gray);
   letter-spacing: 0.02em;
 }
 
-/* Main display heading — Cormorant Garamond: nét chữ mỏng = cảm giác sạch, nhẹ */
+/* Main display heading — đồng nhất font đơn giản hiện đại */
 .testimonials-top h2 {
-  font-family: 'Cormorant Garamond', serif;
-  font-size: clamp(2rem, 4vw, 3rem);
-  font-weight: 500;
+  font-family: var(--font-sans);
+  font-size: clamp(1.85rem, 3.2vw, 2.45rem);
+  font-weight: 800;
   font-style: normal;
   color: var(--primary-dark);
-  margin-bottom: 20px;
+  margin-bottom: 18px;
   max-width: 680px;
   margin-left: auto;
   margin-right: auto;
   line-height: 1.25;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
 }
 
-/* Accent word in italic — tạo contrast như kiến trúc dùng vật liệu tương phản */
 .testimonials-top h2 em {
-  font-style: italic;
-  font-weight: 300;
+  font-style: normal;
+  font-weight: 800;
   color: var(--primary);
 }
 
-/* Accent span — cùng style với em nhưng dùng cho span (font italic teal đồng nhất) */
 .reviews-accent {
-  font-style: italic;
-  font-weight: 300;
+  font-style: normal;
+  font-weight: 800;
   color: var(--primary);
 }
 
@@ -1192,11 +1191,11 @@ select {
 }
 
 .reviews-subtitle {
-  font-family: 'DM Sans', sans-serif;
-  font-size: 14px;
-  font-weight: 300;
+  font-family: var(--font-sans);
+  font-size: 14.5px;
+  font-weight: 400;
   color: var(--text-gray);
-  letter-spacing: 0.06em;
+  letter-spacing: 0.01em;
   text-transform: none;
 }
 
@@ -1508,7 +1507,7 @@ select {
   background: linear-gradient(135deg, var(--primary) 0%, #0891b2 100%);
   border: none;
   color: #ffffff;
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-sans);
   font-weight: 600;
   font-size: 14px;
   padding: 10px 22px;
@@ -1610,7 +1609,7 @@ select {
   font-size: 19px;
   font-weight: 700;
   margin: 0 0 4px 0;
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-sans);
 }
 
 .review-modal-subtitle {
@@ -1782,7 +1781,7 @@ select {
   align-items: center;
 }
 
-/* Overline badge — nhất quán với Cormorant Garamond */
+/* Overline badge */
 .who-content .badge {
   display: inline-flex;
   align-items: center;
@@ -1791,11 +1790,11 @@ select {
   border: none;
   border-radius: 0;
   padding: 0;
-  margin-bottom: 20px;
-  font-family: 'Cormorant Garamond', serif;
-  font-size: 14px;
+  margin-bottom: 16px;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
   font-weight: 700;
-  letter-spacing: 0.22em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--primary);
   box-shadow: none;
@@ -1810,52 +1809,51 @@ select {
   opacity: 0.8;
 }
 
-/* Heading — Cormorant Garamond sang trọng, chuẩn nét */
+/* Heading */
 .who-content h2 {
-  font-family: 'Cormorant Garamond', serif;
-  font-size: clamp(2.2rem, 3.8vw, 3.2rem);
-  font-weight: 600;
+  font-family: var(--font-sans);
+  font-size: clamp(1.85rem, 3.2vw, 2.45rem);
+  font-weight: 800;
   color: var(--primary-dark);
-  margin-bottom: 24px;
+  margin-bottom: 20px;
   line-height: 1.25;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
 }
 
-/* Italic accent — từ khoá nổi bật */
 .who-content h2 em {
-  font-style: italic;
-  font-weight: 400;
+  font-style: normal;
+  font-weight: 800;
   color: var(--primary);
 }
 
-/* Body — Cormorant Garamond chuẩn tạp chí sang trọng: 19.5px, line-height 1.75 */
+/* Body */
 .who-content p {
-  font-family: 'Cormorant Garamond', serif;
-  color: #334155;
-  font-size: 19.5px;
-  font-weight: 500;
-  line-height: 1.75;
-  margin-bottom: 20px;
-  letter-spacing: 0.01em;
+  font-family: var(--font-sans);
+  color: var(--text-body);
+  font-size: 15.5px;
+  font-weight: 400;
+  line-height: 1.7;
+  margin-bottom: 18px;
+  letter-spacing: 0;
 }
 
 .who-features {
   display: flex;
   flex-direction: column;
   gap: 0;
-  margin-bottom: 36px;
+  margin-bottom: 32px;
   border-top: 1px solid var(--border);
 }
 
-/* Feature row — Cormorant Garamond */
+/* Feature row */
 .who-feature {
   display: flex;
   align-items: center;
   gap: 16px;
-  font-family: 'Cormorant Garamond', serif;
-  font-size: 18.5px;
+  font-family: var(--font-sans);
+  font-size: 15.5px;
   font-weight: 600;
-  letter-spacing: 0.01em;
+  letter-spacing: 0;
   color: var(--primary-dark);
   padding: 13px 0;
   border-bottom: 1px solid var(--border);
@@ -1868,10 +1866,10 @@ select {
 
 /* Button Tìm Hiểu Thêm */
 .who-content .btn {
-  font-family: 'Cormorant Garamond', serif;
-  font-size: 16px;
+  font-family: var(--font-sans);
+  font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.08em;
 }
 
 /* Icon: vòng tròn mỏng thay vì solid bold */
@@ -2329,18 +2327,18 @@ select {
 }
 
 .social-header h2 {
-  font-family: 'Cormorant Garamond', serif;
-  font-size: clamp(2.2rem, 3.8vw, 3.2rem);
-  font-weight: 600;
+  font-family: var(--font-sans);
+  font-size: clamp(1.85rem, 3.2vw, 2.45rem);
+  font-weight: 800;
   color: var(--primary-dark);
   line-height: 1.25;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
   margin-bottom: 12px;
 }
 
 .social-header h2 em {
-  font-style: italic;
-  font-weight: 400;
+  font-style: normal;
+  font-weight: 800;
   color: var(--primary);
 }
 
@@ -6181,7 +6179,9 @@ select {
   background: rgba(6,148,148,0.07);
   padding: 4px 10px;
   border-radius: 8px;
-  font-family: 'Courier New', monospace;
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
 }
 
 .order-card__service {
@@ -6553,7 +6553,7 @@ select {
   display: flex;
   min-height: 100vh;
   background-color: #f1f8f8;
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-family: var(--font-sans);
   color: var(--text-dark);
 }
 
@@ -6976,7 +6976,9 @@ select {
   background: #e0f2fe;
   color: #0369a1;
   border-radius: 6px;
-  font-family: monospace;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
   font-size: 13px;
 }
 
@@ -7266,7 +7268,8 @@ select {
   padding: 2px 6px;
   border-radius: 6px;
   font-weight: 700;
-  font-family: monospace;
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
 }
 
 /* ── Search Form ────────────────────────────────────────── */
@@ -7515,11 +7518,12 @@ select {
 }
 
 .track-card__code {
-  font-size: 26px;
+  font-size: 25px;
   font-weight: 800;
   color: #0f766e;
-  letter-spacing: 1.5px;
-  font-family: monospace;
+  letter-spacing: 0.04em;
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   margin: 0;
 }
 
