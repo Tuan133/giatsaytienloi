@@ -303,7 +303,7 @@ export const LocationProvider = ({ children }) => {
               finishFailure(err.code);
             }
           },
-          { enableHighAccuracy: false, maximumAge: silent ? 30000 : 0, timeout: 4500 }
+          { enableHighAccuracy: false, maximumAge: silent ? 10000 : 0, timeout: 4500 }
         );
 
         // 2. Song song: GPS/Wi-Fi độ chính xác cao
@@ -371,30 +371,52 @@ export const LocationProvider = ({ children }) => {
     [setLocationFromAddress]
   );
 
-  // Tự động lấy vị trí lúc khởi động nếu chưa có vị trí chuẩn được lưu sẵn
+  // Tự động định vị vị trí hiện tại ngay khi mở trang, khi cấp quyền vị trí, hoặc khi quay lại tab sau một khoảng thời gian
   useEffect(() => {
     isMountedRef.current = true;
     if (!autoTriedRef.current) {
       autoTriedRef.current = true;
-      const cur = userLocationRef.current;
-      const hasPinnedOrFreshGps =
-        cur &&
-        (cur.source === 'map' ||
-          cur.source === 'address' ||
-          (!cur.isLowAccuracy &&
-            (cur.accuracy || 999) <= 200 &&
-            Date.now() - (cur.updatedAt || 0) < 5 * 60 * 1000));
+      detectCurrentLocation({ silent: true });
+    }
 
-      if (!hasPinnedOrFreshGps) {
+    let permStatus = null;
+    const handlePermChange = () => {
+      if (permStatus?.state === 'granted' && isMountedRef.current) {
         detectCurrentLocation({ silent: true });
-      } else {
-        setLocating(false);
       }
+    };
+    if (typeof navigator !== 'undefined' && navigator.permissions?.query) {
+      navigator.permissions
+        .query({ name: 'geolocation' })
+        .then((status) => {
+          if (!isMountedRef.current) return;
+          permStatus = status;
+          permStatus.addEventListener?.('change', handlePermChange);
+        })
+        .catch(() => {});
+    }
+
+    const handleVisibility = () => {
+      if (typeof document === 'undefined' || document.visibilityState !== 'visible') return;
+      const cur = userLocationRef.current;
+      const ageMs = Date.now() - (cur?.updatedAt || 0);
+      if (!cur || ageMs > 2 * 60 * 1000) {
+        detectCurrentLocation({ silent: true });
+      }
+    };
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', handleVisibility);
     }
 
     return () => {
       runIdRef.current += 1;
       autoTriedRef.current = false;
+      if (permStatus?.removeEventListener) {
+        permStatus.removeEventListener('change', handlePermChange);
+      }
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', handleVisibility);
+      }
       clearTimersAndWatch(true);
       isMountedRef.current = false;
     };

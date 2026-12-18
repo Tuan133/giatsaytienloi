@@ -4,7 +4,6 @@ import { useLanguage } from '../context/LanguageContext';
 import { useUserLocation } from '../context/LocationContext';
 import { enrichAndSortStoresByDistance, formatDistance } from '../data/stores';
 import { usePublicStores } from '../hooks/usePublicStores';
-import { IconPin, IconAlert } from './AppIcons';
 import './BranchSelector.css';
 
 const BranchSelector = () => {
@@ -12,13 +11,7 @@ const BranchSelector = () => {
   const { t, lang } = useLanguage();
   const isVi = lang !== 'en';
 
-  const {
-    userLocation,
-    locating,
-    locError,
-    locWarning,
-    detectCurrentLocation,
-  } = useUserLocation();
+  const { userLocation } = useUserLocation();
   const stores = usePublicStores();
 
   const usableLocation = userLocation && !userLocation.isLowAccuracy ? userLocation : null;
@@ -30,9 +23,6 @@ const BranchSelector = () => {
 
   const displayedStores = sortedStores.slice(0, 8);
 
-  const eyebrow = usableLocation
-    ? isVi ? 'ĐỊNH VỊ GẦN BẠN • SẮP XẾP GẦN ĐẾN XA' : 'NEAR YOU • SORTED NEAREST TO FARTHEST'
-    : isVi ? 'HỆ THỐNG CHI NHÁNH • SÀI GÒN' : 'OUR LOCATIONS • SAI GON';
   const title = usableLocation
     ? isVi ? 'Tiệm Giặt Sấy Gần Bạn Nhất' : 'Nearest Laundry Stores to You'
     : t?.branchSelector?.title || (isVi ? 'Hệ Thống Tiệm Giặt Nổi Bật' : 'Popular Laundry Locations');
@@ -51,97 +41,21 @@ const BranchSelector = () => {
       <div className="branch-container">
         <div className="branch-header">
           <div className="branch-header-left">
-            <span className="branch-eyebrow">{eyebrow}</span>
             <h2 className="branch-title">{title}</h2>
             <p className="branch-subtitle">{subtitle}</p>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-            <button
-              type="button"
-              className="branch-view-all-btn"
-              onClick={() => detectCurrentLocation({ silent: false })}
-              disabled={locating}
-            >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="12" r="3" />
-                <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
-                <circle cx="12" cy="12" r="7" />
-              </svg>
-              <span>
-                {locating
-                  ? (isVi ? 'Đang định vị...' : 'Locating...')
-                  : usableLocation
-                  ? (isVi ? 'Định vị lại' : 'Re-locate')
-                  : (isVi ? 'Gần tôi nhất' : 'Near me')}
-              </span>
-            </button>
-            <button
-              type="button"
-              className="branch-view-all-btn"
-              onClick={() => navigate('/stores')}
-            >
-              <span>{viewAllLabel}</span>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                <polyline points="9 18 15 12 9 6" />
-              </svg>
-            </button>
-          </div>
+          <button
+            type="button"
+            className="branch-view-all-btn"
+            onClick={() => navigate('/stores')}
+          >
+            <span>{viewAllLabel}</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="9 18 15 12 9 6" />
+            </svg>
+          </button>
         </div>
-
-        {usableLocation?.address && (
-          <div
-            style={{
-              margin: '0 0 14px',
-              padding: '9px 14px',
-              borderRadius: '12px',
-              background: '#f0fdfa',
-              color: '#0f766e',
-              fontSize: '0.86rem',
-              fontWeight: 600,
-              border: '1px solid #cceeee',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '10px',
-              flexWrap: 'wrap',
-            }}
-          >
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-              <IconPin size={15} style={{ color: '#069494' }} />
-              <span>{isVi ? 'Vị trí đang dùng' : 'Using location'}: <strong>{usableLocation.address}</strong></span>
-              {typeof usableLocation.accuracy === 'number' && usableLocation.accuracy <= 250 && (
-                <span style={{ marginLeft: 8, fontSize: '0.78rem', opacity: 0.85 }}>
-                  ({usableLocation.source === 'map' || usableLocation.source === 'address'
-                    ? isVi ? 'Chính xác tận nhà' : 'Pinpoint'
-                    : `±${usableLocation.accuracy}m`})
-                </span>
-              )}
-            </span>
-          </div>
-        )}
-
-            {(locError || locWarning) && !usableLocation && (
-          <p
-            role="status"
-            style={{
-              margin: '0 0 14px',
-              padding: '10px 14px',
-              borderRadius: '12px',
-              background: '#fef3c7',
-              color: '#92400e',
-              fontSize: '0.88rem',
-              fontWeight: 600,
-              border: '1px solid #fde68a',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-            }}
-          >
-            <IconAlert size={16} />
-            <span>{locError || locWarning}</span>
-          </p>
-        )}
 
         <div className="branch-cards-grid">
           {displayedStores.map((store, idx) => {
