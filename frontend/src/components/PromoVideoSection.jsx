@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLanguage } from '../context/LanguageContext';
 import './PromoVideoSection.css';
 
-const YOUTUBE_VIDEO_ID = 'VvXVuWwAG90';
+const YOUTUBE_VIDEO_ID = '89JDMKiFYl0';
 
 const loadYouTubeAPI = () =>
   new Promise((resolve) => {
