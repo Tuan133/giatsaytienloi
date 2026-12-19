@@ -208,14 +208,14 @@ const ContactPage = () => {
                             ? 'Vui lòng đăng nhập hoặc đăng ký tài khoản để gửi liên hệ.'
                             : 'Please sign in or register to send a contact message.',
                       }}
-                      className="btn btn-primary"
+                      className="btn btn-solid"
                     >
                       {lang === 'vi' ? 'Đăng nhập' : 'Sign in'}
                     </Link>
                     <Link
                       to="/register"
                       state={{ from: '/contact' }}
-                      className="btn btn-outline"
+                      className="btn btn-primary"
                     >
                       {lang === 'vi' ? 'Đăng ký tài khoản' : 'Create account'}
                     </Link>
