@@ -729,7 +729,9 @@ select {
 /* ===== HERO ===== */
 .hero {
   position: relative;
-  min-height: 82vh;
+  min-height: calc(100vh - 124px);
+  min-height: calc(100svh - 124px);
+  padding: 48px 0;
   display: flex;
   align-items: center;
   background: linear-gradient(135deg, rgba(4, 110, 110, 0.88) 0%, rgba(6, 180, 180, 0.78) 50%, rgba(4, 130, 130, 0.85) 100%),
@@ -5038,8 +5040,9 @@ select {
 
   /* ── Hero section mobile ── */
   .hero {
-    min-height: auto;
-    padding: 44px 0 36px;
+    min-height: calc(100vh - 108px);
+    min-height: calc(100svh - 108px);
+    padding: 36px 0;
   }
 
   .hero .container {
@@ -5376,7 +5379,9 @@ select {
   }
 
   .hero {
-    padding: 36px 0 28px;
+    min-height: calc(100vh - 104px);
+    min-height: calc(100svh - 104px);
+    padding: 28px 0;
   }
 
   .hero .container {
