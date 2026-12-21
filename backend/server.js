@@ -112,8 +112,9 @@ const PORT = process.env.PORT || 5001;
 // 2. Bảo mật HTTP Headers (Helmet)
 app.use(helmet());
 
-// 3. Parse JSON body trước khi lọc key nguy hiểm
+// 3. Parse JSON & URL-encoded body trước khi lọc key nguy hiểm
 app.use(express.json({ limit: '6mb' }));
+app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 
 // 4. Làm sạch key nguy hiểm ($, __proto__, constructor, prototype) trong dữ liệu đầu vào
 const stripUnsafeKeys = (val) => {
@@ -1401,9 +1402,13 @@ const buildPaymentStatusPayload = (booking) => {
 };
 
 const extractOrderCodeFromTransferContent = (text = '') => {
-  const match = String(text).match(/(?:^|[^A-Z0-9])TL[-\s]?(\d{6})(?=$|[^0-9])/i);
-  if (!match) return null;
-  return `TL-${match[1]}`;
+  const raw = String(text || '');
+  const strictMatch = raw.match(/(?:^|[^A-Z0-9])TL[-\s]?(\d{6})(?=$|[^0-9])/i);
+  if (strictMatch) return `TL-${strictMatch[1]}`;
+  // Fallback: trường hợp ngân hàng ghép mã tham chiếu dính liền trước TL (VD: "...2026TL527553- Ma GD...")
+  const looseMatch = raw.match(/TL[-\s]?(\d{6})(?=$|[^0-9])/i);
+  if (looseMatch) return `TL-${looseMatch[1]}`;
+  return null;
 };
 
 const safeSecretEquals = (provided, expected) => {
@@ -1538,14 +1543,17 @@ app.post('/api/payments/webhook', async (req, res, next) => {
       });
     }
 
-    const authHeader = req.headers.authorization || '';
-    const bearerOrApikey = authHeader.replace(/^(Apikey|Bearer)\s+/i, '').trim();
+    const authHeader = String(req.headers.authorization || '').trim();
+    // Chấp nhận cả trường hợp lỡ dán thừa "Apikey " trong ô API Key trên SePay (gửi thành "Apikey Apikey <secret>")
+    const bearerOrApikey = authHeader.replace(/^(?:(?:Apikey|Api-Key|Bearer)\s+)+/i, '').trim();
     const candidateSecret =
       bearerOrApikey ||
+      String(req.headers['x-api-key'] || '').trim() ||
       String(req.headers['x-webhook-secret'] || '').trim() ||
       String(req.headers['secure-token'] || '').trim();
 
     if (!safeSecretEquals(candidateSecret, expectedSecret)) {
+      console.warn(`⚠️ [Webhook] Rejected 401: invalid secret (authHeaderPresent=${Boolean(authHeader)}, len=${candidateSecret.length})`);
       return res.status(401).json({ success: false, message: 'Webhook secret không hợp lệ!' });
     }
 
@@ -1575,10 +1583,16 @@ app.post('/api/payments/webhook', async (req, res, next) => {
     for (const tx of txList) {
       if (tx.amount <= 0) continue;
       const orderCode = extractOrderCodeFromTransferContent(tx.content);
-      if (!orderCode) continue;
+      if (!orderCode) {
+        console.log(`ℹ️ [Webhook:${tx.gateway}] No TL-xxxxxx code found in content="${String(tx.content).slice(0, 120)}" amount=${tx.amount}`);
+        continue;
+      }
 
       const booking = await findBookingByOrderCode(orderCode);
-      if (!booking || booking.status === 'CANCELLED') continue;
+      if (!booking || booking.status === 'CANCELLED') {
+        console.log(`ℹ️ [Webhook:${tx.gateway}] Booking not found or cancelled for orderCode=${orderCode}`);
+        continue;
+      }
 
       const seenTxIds = Array.isArray(booking.paymentTxIds) ? booking.paymentTxIds : [];
       if (tx.txId && seenTxIds.includes(tx.txId)) {
