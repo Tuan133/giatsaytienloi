@@ -7,6 +7,13 @@ export const hashIfPlain = async (password) => {
   return bcrypt.hash(password, salt);
 };
 
+const mutationListeners = new Set();
+
+export const onAccountMutate = (listener) => {
+  mutationListeners.add(listener);
+  return () => mutationListeners.delete(listener);
+};
+
 /**
  * Factory dùng chung cho 4 CSDL tài khoản tách biệt trên Firebase Firestore:
  * `customers`, `shippers`, `stores`, `admins`
@@ -14,6 +21,9 @@ export const hashIfPlain = async (password) => {
 export const createAccountModel = (collectionName, defaultsFn) =>
   createFirestoreModel(collectionName, {
     defaults: defaultsFn,
+    onMutate: (id) => {
+      for (const fn of mutationListeners) fn(id);
+    },
     beforeCreate: async (payload) => {
       const out = { ...payload };
       if (out.email) out.email = out.email.trim().toLowerCase();

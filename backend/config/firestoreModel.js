@@ -198,9 +198,18 @@ export class QueryBuilder {
 }
 
 export const createFirestoreModel = (collectionName, options = {}) => {
-  const { defaults = () => ({}), beforeCreate, beforeSave, methods } = options;
+  const { defaults = () => ({}), beforeCreate, beforeSave, methods, onMutate } = options;
 
   const col = () => getDB().collection(collectionName);
+  const notifyMutate = (id) => {
+    if (typeof onMutate === 'function' && id) {
+      try {
+        onMutate(String(id));
+      } catch {
+        /* ignore hook errors */
+      }
+    }
+  };
 
   const attach = (doc) => {
     if (!doc) return null;
@@ -220,6 +229,7 @@ export const createFirestoreModel = (collectionName, options = {}) => {
         payload.updatedAt = new Date().toISOString();
         if (beforeSave) await beforeSave(payload, this);
         await col().doc(this._id).set(payload, { merge: true });
+        notifyMutate(this._id);
         return this;
       },
       enumerable: false,
@@ -273,9 +283,11 @@ export const createFirestoreModel = (collectionName, options = {}) => {
       if (beforeCreate) payload = await beforeCreate(payload);
       if (customId) {
         await col().doc(customId).set(payload);
+        notifyMutate(customId);
         return attach({ _id: customId, ...payload });
       }
       const ref = await col().add(payload);
+      notifyMutate(ref.id);
       return attach({ _id: ref.id, ...payload });
     },
 
@@ -326,8 +338,9 @@ export const createFirestoreModel = (collectionName, options = {}) => {
         const cleanUpdate = { ...update, updatedAt: new Date().toISOString() };
         delete cleanUpdate._id;
         await ref.update(cleanUpdate);
-        const updated = await ref.get();
-        return [normalizeDoc(updated, attach)];
+        notifyMutate(snap.id);
+        const merged = { ...normalizeDoc(snap, null), ...cleanUpdate };
+        return [attach(merged)];
       }, true);
     },
   };

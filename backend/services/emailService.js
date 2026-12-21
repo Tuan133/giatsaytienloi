@@ -38,14 +38,18 @@ const hasSmtpCreds = () => {
   return true;
 };
 
-// ─── Khởi tạo Transporter (Port 465 SSL / 587 STARTTLS) ─────────────────────
-const createTransporter = () => {
+// ─── Khởi tạo Transporter tái sử dụng (Port 465 SSL / 587 STARTTLS) ─────────
+let cachedTransporter = null;
+const getTransporter = () => {
+  if (cachedTransporter) return cachedTransporter;
   const port = parseInt(process.env.EMAIL_PORT) || 465;
   const isSecure = port === 465;
   const debugMode = process.env.EMAIL_DEBUG === 'true';
   const cleanPass = (process.env.EMAIL_PASS || '').replace(/\s+/g, '');
 
-  return nodemailer.createTransport({
+  cachedTransporter = nodemailer.createTransport({
+    pool: true,
+    maxConnections: 3,
     host: process.env.EMAIL_HOST || 'smtp.gmail.com',
     port: port,
     secure: isSecure, // 465: true (SSL), 587: false (STARTTLS)
@@ -54,7 +58,7 @@ const createTransporter = () => {
       pass: cleanPass,
     },
     tls: {
-      rejectUnauthorized: true, // Bảo mật tránh tấn công MITM (khắc phục M-03)
+      rejectUnauthorized: true,
     },
     // Trực tiếp kết nối socket IPv4 tránh lỗi treo DNS/IPv6 của Node.js trên Windows
     getSocket(options, callback) {
@@ -67,12 +71,13 @@ const createTransporter = () => {
       });
       socket.on('error', (err) => callback(err));
     },
-    connectionTimeout: 7000,
-    greetingTimeout: 7000,
-    socketTimeout: 10000,
+    connectionTimeout: 4000,
+    greetingTimeout: 4000,
+    socketTimeout: 6000,
     debug: debugMode,
     logger: debugMode,
   });
+  return cachedTransporter;
 };
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -116,7 +121,7 @@ const sendEmailUnified = async ({ to, bcc, replyTo, subject, text, html, headers
           text,
           html,
         }),
-        signal: AbortSignal.timeout(8000),
+        signal: AbortSignal.timeout(5500),
       });
       const json = await res.json().catch(() => null);
       if (res.ok && json?.success !== false) {
@@ -150,7 +155,7 @@ const sendEmailUnified = async ({ to, bcc, replyTo, subject, text, html, headers
           'api-key': brevoKey,
         },
         body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(8000),
+        signal: AbortSignal.timeout(5500),
       });
       const json = await res.json().catch(() => null);
       if (res.ok && json?.messageId) {
@@ -183,7 +188,7 @@ const sendEmailUnified = async ({ to, bcc, replyTo, subject, text, html, headers
           text,
           html,
         }),
-        signal: AbortSignal.timeout(8000),
+        signal: AbortSignal.timeout(5500),
       });
       const json = await res.json().catch(() => null);
       if (res.ok && json?.id) {
@@ -196,24 +201,28 @@ const sendEmailUnified = async ({ to, bcc, replyTo, subject, text, html, headers
     }
   }
 
-  // 4. Fallback Gmail SMTP (hoạt động tốt ở local/VPS; bị chặn cổng 465/587 trên Render Free)
+  // 4. Fallback Gmail SMTP (hoạt động tốt ở local/VPS; Render Free chặn cổng 465/587 nên bỏ qua để tránh treo request)
   if (hasSmtpCreds()) {
-    try {
-      const transporter = createTransporter();
-      const info = await transporter.sendMail({
-        from: FROM_ADDRESS(),
-        to,
-        ...(bcc ? { bcc } : {}),
-        ...(replyTo ? { replyTo } : {}),
-        subject,
-        text,
-        html,
-        ...(Object.keys(headers).length > 0 ? { headers } : {}),
-      });
-      console.log(`✅ [${tag}:SMTP] Sent to ${to} | MsgID: ${info.messageId}`);
-      return { success: true, provider: 'smtp', messageId: info.messageId };
-    } catch (err) {
-      errors.push(`SMTP: ${err.message}`);
+    if (process.env.RENDER === 'true' && process.env.ALLOW_RENDER_SMTP !== 'true') {
+      errors.push('Render Free chặn cổng SMTP 465/587 — cần cấu hình GAS_EMAIL_WEBHOOK_URL, BREVO_API_KEY hoặc RESEND_API_KEY');
+    } else {
+      try {
+        const transporter = getTransporter();
+        const info = await transporter.sendMail({
+          from: FROM_ADDRESS(),
+          to,
+          ...(bcc ? { bcc } : {}),
+          ...(replyTo ? { replyTo } : {}),
+          subject,
+          text,
+          html,
+          ...(Object.keys(headers).length > 0 ? { headers } : {}),
+        });
+        console.log(`✅ [${tag}:SMTP] Sent to ${to} | MsgID: ${info.messageId}`);
+        return { success: true, provider: 'smtp', messageId: info.messageId };
+      } catch (err) {
+        errors.push(`SMTP: ${err.message}`);
+      }
     }
   }
 

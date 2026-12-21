@@ -30,68 +30,133 @@ const processQueue = (error, token = null) => {
   failedQueue = [];
 };
 
-// ─── Core Request Function ────────────────────────────────────────────────────
-const request = async (endpoint, method = 'GET', body = null, retry = true) => {
-  const headers = { 'Content-Type': 'application/json' };
-  const token = getAccessToken();
-  if (token) headers['Authorization'] = `Bearer ${token}`;
+// ─── Core Request Function (kèm timeout & chống treo khi mạng/SMTP chậm) ──────
+const REQUEST_TIMEOUT_MS = 20000;
+const getCache = new Map();
+const inFlightGets = new Map();
 
-  const options = { method, headers };
-  if (body) options.body = JSON.stringify(body);
+const getCacheTtlMs = (endpoint) => {
+  if (endpoint === '/services') return 5 * 60 * 1000;
+  if (/^\/stores\/[^/]+\/reviews$/.test(endpoint)) return 30 * 1000;
+  return 0;
+};
 
-  const response = await fetch(`${API_BASE_URL}${endpoint}`, options);
-  const data = await response.json();
+const clearClientGetCache = (prefix = '') => {
+  if (!prefix) {
+    getCache.clear();
+    return;
+  }
+  for (const key of getCache.keys()) {
+    if (key.startsWith(prefix)) getCache.delete(key);
+  }
+};
 
-  // Auto-refresh nếu token hết hạn (401 + TOKEN_EXPIRED)
-  if (response.status === 401 && data.code === 'TOKEN_EXPIRED' && retry) {
-    if (isRefreshing) {
-      return new Promise((resolve, reject) => {
-        failedQueue.push({
-          resolve: () => resolve(request(endpoint, method, body, false)),
-          reject
+const fetchWithTimeout = async (url, options, timeoutMs = REQUEST_TIMEOUT_MS) => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } catch (err) {
+    if (err?.name === 'AbortError') {
+      throw new Error('Máy chủ phản hồi quá lâu, vui lòng thử lại sau ít giây!');
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+const request = async (endpoint, method = 'GET', body = null, retry = true, timeoutMs = REQUEST_TIMEOUT_MS) => {
+  const isGet = method === 'GET';
+  const ttl = isGet ? getCacheTtlMs(endpoint) : 0;
+  if (ttl > 0) {
+    const cached = getCache.get(endpoint);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.data;
+    }
+    if (inFlightGets.has(endpoint)) {
+      return inFlightGets.get(endpoint);
+    }
+  } else if (!isGet) {
+    if (endpoint.startsWith('/reviews')) clearClientGetCache('/stores/');
+  }
+
+  const run = async () => {
+    const headers = { 'Content-Type': 'application/json' };
+    const token = getAccessToken();
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
+    const options = { method, headers };
+    if (body) options.body = JSON.stringify(body);
+
+    const response = await fetchWithTimeout(`${API_BASE_URL}${endpoint}`, options, timeoutMs);
+    const data = await response.json().catch(() => ({}));
+
+    // Auto-refresh nếu token hết hạn (401 + TOKEN_EXPIRED)
+    if (response.status === 401 && data.code === 'TOKEN_EXPIRED' && retry) {
+      if (isRefreshing) {
+        return new Promise((resolve, reject) => {
+          failedQueue.push({
+            resolve: () => resolve(request(endpoint, method, body, false, timeoutMs)),
+            reject
+          });
         });
-      });
+      }
+
+      isRefreshing = true;
+      const refreshToken = getRefreshToken();
+
+      if (!refreshToken) {
+        clearTokens();
+        isRefreshing = false;
+        window.dispatchEvent(new Event('auth:logout'));
+        throw new Error('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại!');
+      }
+
+      try {
+        const refreshResponse = await fetchWithTimeout(
+          `${API_BASE_URL}/auth/refresh-token`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ refreshToken })
+          },
+          12000
+        );
+        const refreshData = await refreshResponse.json().catch(() => ({}));
+
+        if (!refreshResponse.ok) throw new Error('Refresh failed');
+
+        setTokens(refreshData.accessToken, refreshData.refreshToken);
+        processQueue(null, refreshData.accessToken);
+        isRefreshing = false;
+
+        return request(endpoint, method, body, false, timeoutMs);
+      } catch (err) {
+        processQueue(err, null);
+        clearTokens();
+        isRefreshing = false;
+        window.dispatchEvent(new Event('auth:logout'));
+        throw new Error('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại!');
+      }
     }
 
-    isRefreshing = true;
-    const refreshToken = getRefreshToken();
-
-    if (!refreshToken) {
-      clearTokens();
-      isRefreshing = false;
-      window.dispatchEvent(new Event('auth:logout'));
-      throw new Error('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại!');
+    if (!response.ok) {
+      throw new Error(data.message || 'Đã có lỗi xảy ra khi kết nối tới máy chủ!');
     }
 
-    try {
-      const refreshResponse = await fetch(`${API_BASE_URL}/auth/refresh-token`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refreshToken })
-      });
-      const refreshData = await refreshResponse.json();
-
-      if (!refreshResponse.ok) throw new Error('Refresh failed');
-
-      setTokens(refreshData.accessToken, refreshData.refreshToken);
-      processQueue(null, refreshData.accessToken);
-      isRefreshing = false;
-
-      return request(endpoint, method, body, false);
-    } catch (err) {
-      processQueue(err, null);
-      clearTokens();
-      isRefreshing = false;
-      window.dispatchEvent(new Event('auth:logout'));
-      throw new Error('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại!');
+    if (ttl > 0) {
+      getCache.set(endpoint, { data, expiresAt: Date.now() + ttl });
     }
+    return data;
+  };
+
+  if (ttl > 0) {
+    const p = run().finally(() => inFlightGets.delete(endpoint));
+    inFlightGets.set(endpoint, p);
+    return p;
   }
-
-  if (!response.ok) {
-    throw new Error(data.message || 'Đã có lỗi xảy ra khi kết nối tới máy chủ!');
-  }
-
-  return data;
+  return run();
 };
 
 // ─── Auth APIs ────────────────────────────────────────────────────────────────
@@ -132,7 +197,7 @@ export const changePasswordAPI = async (data) => {
   }
   return res;
 };
-export const forgotPasswordAPI = (email) => request('/auth/forgot-password', 'POST', { email });
+export const forgotPasswordAPI = (email) => request('/auth/forgot-password', 'POST', { email }, true, 15000);
 
 // ─── Customer APIs ────────────────────────────────────────────────────────────
 export const getMyOrdersAPI = (params = {}) => {

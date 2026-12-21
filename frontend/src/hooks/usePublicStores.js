@@ -17,9 +17,25 @@ try {
   /* ignore */
 }
 
+const computeStoresSignature = (list = []) =>
+  list
+    .map((s) =>
+      [
+        s.storeId || s.id || '',
+        s.updatedAt || '',
+        s.storeName || s.name || '',
+        s.rating ?? '',
+        s.reviewsCount ?? 0,
+        s.isOpen === false ? '0' : '1',
+        s.storeImage ? s.storeImage.length : 0,
+        Array.isArray(s.gallery) ? s.gallery.length : 0,
+      ].join(':')
+    )
+    .join('|');
+
 const fetchAndBroadcastStores = async ({ force = false } = {}) => {
   const now = Date.now();
-  if (!force && lastFetchedAt > 0 && now - lastFetchedAt < 5000) {
+  if (!force && lastFetchedAt > 0 && now - lastFetchedAt < 45000) {
     return cachedStores;
   }
   if (inFlightPromise) {
@@ -31,7 +47,7 @@ const fetchAndBroadcastStores = async ({ force = false } = {}) => {
       const res = await getPublicStoresAPI();
       lastFetchedAt = Date.now();
       if (res?.success && Array.isArray(res.data)) {
-        const nextSig = JSON.stringify(res.data);
+        const nextSig = computeStoresSignature(res.data);
         if (nextSig !== lastSignature) {
           lastSignature = nextSig;
           cachedStores = mergeApprovedStores(res.data);
@@ -63,7 +79,7 @@ const attachGlobalSync = () => {
     if (document.visibilityState === 'visible') {
       fetchAndBroadcastStores({ force: true });
     }
-  }, 25000);
+  }, 120000);
 };
 
 const detachGlobalSyncIfIdle = () => {

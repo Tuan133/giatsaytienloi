@@ -197,13 +197,6 @@ const trackLimiter = rateLimit({
   message: { success: false, message: 'Bạn tra cứu quá nhanh, vui lòng đợi ít phút!' }
 });
 
-const paymentActionLimiter = rateLimit({
-  windowMs: 10 * 60 * 1000,
-  max: 25,
-  skip: (req) => isDev || req.ip === '127.0.0.1' || req.ip === '::1' || req.ip === '::ffff:127.0.0.1',
-  message: { success: false, message: 'Quá nhiều thao tác xác nhận thanh toán, vui lòng thử lại sau!' }
-});
-
 const publicWriteLimiter = rateLimit({
   windowMs: 10 * 60 * 1000,
   max: 40,
@@ -248,13 +241,23 @@ app.get('/api/health', (req, res) => {
  * Public - Không cần token
  */
 const publicApiCache = {
-  stores: { data: null, expiresAt: 0 },
-  services: { data: null, expiresAt: 0 },
+  stores: { data: null, expiresAt: 0, inFlight: null },
+  services: { data: null, expiresAt: 0, inFlight: null },
+  reviewsByStore: new Map(),
 };
 
 const invalidatePublicStoresCache = () => {
   publicApiCache.stores.data = null;
   publicApiCache.stores.expiresAt = 0;
+  publicApiCache.stores.inFlight = null;
+};
+
+const invalidateStoreReviewsCache = (storeId = '') => {
+  if (!storeId) {
+    publicApiCache.reviewsByStore.clear();
+    return;
+  }
+  publicApiCache.reviewsByStore.delete(String(storeId));
 };
 
 const getCachedApprovedStores = async () => {
@@ -262,16 +265,27 @@ const getCachedApprovedStores = async () => {
   if (publicApiCache.stores.data && publicApiCache.stores.expiresAt > now) {
     return publicApiCache.stores.data;
   }
-  const storeDocs = await Store.find({
-    approvalStatus: 'APPROVED',
-    isActive: true,
-  }).sort({ createdAt: 1 });
-  const data = storeDocs.map((u) => ({
-    ...buildStoreProfile(u),
-    createdAt: u.createdAt,
-  }));
-  publicApiCache.stores = { data, expiresAt: now + 30000 };
-  return data;
+  if (publicApiCache.stores.inFlight) {
+    return publicApiCache.stores.inFlight;
+  }
+  publicApiCache.stores.inFlight = (async () => {
+    try {
+      const storeDocs = await Store.find({
+        approvalStatus: 'APPROVED',
+        isActive: true,
+      }).sort({ createdAt: 1 });
+      const data = storeDocs.map((u) => ({
+        ...buildStoreProfile(u),
+        createdAt: u.createdAt,
+      }));
+      publicApiCache.stores = { data, expiresAt: Date.now() + 120000, inFlight: null };
+      return data;
+    } catch (err) {
+      publicApiCache.stores.inFlight = null;
+      throw err;
+    }
+  })();
+  return publicApiCache.stores.inFlight;
 };
 
 const enrichBookingWithStoreLocation = (doc, storeList = []) => {
@@ -307,8 +321,6 @@ const enrichBookingWithStoreLocation = (doc, storeList = []) => {
     storePhone: doc.storePhone || matched.phone || '',
   };
 };
-
-const escapeRegex = (str = '') => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const buildStoreProfile = (user) => ({
   storeId: user.storeId || '',
@@ -397,22 +409,13 @@ const isBookingOwnedByCustomer = (booking, user) => {
 const findUserByEmail = async (rawEmail) => {
   const email = String(rawEmail || '').trim().toLowerCase();
   if (!email) return null;
-  const exact = await User.findOne({ email });
-  if (exact) return exact;
-  return User.findOne({
-    email: { $regex: new RegExp(`^${escapeRegex(email)}$`, 'i') },
-  });
+  return User.findOne({ email });
 };
 
 const findBookingByOrderCode = async (rawCode) => {
-  const cleanCode = String(rawCode || '').trim();
+  const cleanCode = String(rawCode || '').trim().toUpperCase();
   if (!cleanCode) return null;
-  const upperCode = cleanCode.toUpperCase();
-  const exact = await Booking.findOne({ orderCode: upperCode });
-  if (exact) return exact;
-  return Booking.findOne({
-    orderCode: { $regex: new RegExp(`^${escapeRegex(cleanCode)}$`, 'i') },
-  });
+  return Booking.findOne({ orderCode: cleanCode });
 };
 
 const fetchCustomerOwnedBookings = async (user) => {
@@ -1432,64 +1435,6 @@ app.get('/api/bookings/:orderCode/payment-status', paymentStatusLimiter, async (
       return res.status(404).json({ success: false, message: 'Không tìm thấy đơn hàng!' });
     }
     res.json({ success: true, data: buildPaymentStatusPayload(booking) });
-  } catch (error) {
-    next(error);
-  }
-});
-
-/**
- * POST /api/bookings/:orderCode/customer-confirm-transfer
- * Khách bấm "Đã chuyển khoản" -> xác nhận thanh toán thành công ngay (không cần Admin duyệt)
- * Public
- */
-app.post('/api/bookings/:orderCode/customer-confirm-transfer', paymentActionLimiter, async (req, res, next) => {
-  try {
-    const rawCode = (req.params.orderCode || '').trim();
-    const booking = await findBookingByOrderCode(rawCode);
-    if (!booking) {
-      return res.status(404).json({ success: false, message: 'Không tìm thấy đơn hàng!' });
-    }
-
-    const providedToken = String(req.body?.confirmToken || '').trim();
-    const hasValidConfirmToken =
-      Boolean(booking.paymentConfirmToken) &&
-      safeSecretEquals(providedToken, booking.paymentConfirmToken);
-    const caller = await resolveOptionalUserFromReq(req);
-    const isAuthorizedOwnerOrStaff = Boolean(
-      caller &&
-        (['ADMIN', 'STAFF'].includes(caller.role) || isBookingOwnedByCustomer(booking, caller))
-    );
-
-    if (!hasValidConfirmToken && !isAuthorizedOwnerOrStaff) {
-      return res.status(403).json({
-        success: false,
-        message: 'Bạn không có quyền xác nhận thanh toán cho đơn hàng này!',
-      });
-    }
-
-    if (booking.status === 'CANCELLED') {
-      return res.status(400).json({ success: false, message: 'Đơn hàng đã bị hủy, không thể xác nhận chuyển khoản!' });
-    }
-    if (booking.paymentStatus === 'PAID') {
-      return res.json({
-        success: true,
-        verified: true,
-        message: 'Đã nhận đủ tiền chuyển khoản!',
-        data: buildPaymentStatusPayload(booking),
-      });
-    }
-    // Không tự đổi sang PAID từ nút bấm client — giữ chờ SePay Webhook hoặc Admin đối soát
-    if (booking.paymentStatus === 'UNPAID') {
-      booking.paymentStatus = 'CUSTOMER_CONFIRMED';
-      booking.paymentNote = 'Khách hàng báo đã chuyển khoản · Đang chờ SePay xác nhận';
-      await booking.save();
-    }
-    res.json({
-      success: true,
-      verified: false,
-      message: 'Chưa nhận được biến động số dư từ SePay. Vui lòng đợi 3–5 giây rồi kiểm tra lại!',
-      data: buildPaymentStatusPayload(booking),
-    });
   } catch (error) {
     next(error);
   }
@@ -2629,7 +2574,7 @@ app.get('/api/admin/dashboard', protect, authorize('ADMIN', 'STAFF'), async (req
  */
 app.get('/api/stores', async (req, res, next) => {
   try {
-    res.set('Cache-Control', 'public, max-age=15, stale-while-revalidate=30');
+    res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=120');
     const data = await getCachedApprovedStores();
     res.json({ success: true, data });
   } catch (error) {
@@ -2639,8 +2584,14 @@ app.get('/api/stores', async (req, res, next) => {
 
 const findStoreByIdentifier = async (storeIdOrName) => {
   if (!storeIdOrName) return null;
-  let store = await Store.findOne({ storeId: storeIdOrName });
-  if (!store) store = await Store.findOne({ storeName: storeIdOrName });
+  const key = String(storeIdOrName).trim();
+  const cachedStores = await getCachedApprovedStores().catch(() => []);
+  const fromCache = cachedStores.find(
+    (s) => s.storeId === key || s.storeName === key || s.storeNameEn === key
+  );
+  if (fromCache) return fromCache;
+  let store = await Store.findOne({ storeId: key });
+  if (!store) store = await Store.findOne({ storeName: key });
   return store;
 };
 
@@ -2654,28 +2605,37 @@ const bookingMatchesTargetStore = (booking, storeIdParam, storeDoc) => {
 
 /**
  * GET /api/stores/:storeId/reviews
- * Lấy danh sách đánh giá thực tế của cửa hàng trên Firebase Firestore
+ * Lấy danh sách đánh giá thực tế của cửa hàng trên Firebase Firestore (có lọc trực tiếp + cache 45s)
  * Public
  */
 app.get('/api/stores/:storeId/reviews', async (req, res, next) => {
   try {
-    res.set('Cache-Control', 'no-cache');
+    res.set('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
     const { storeId } = req.params;
+    const cacheKey = String(storeId || '').trim();
+    const cached = publicApiCache.reviewsByStore.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      return res.json(cached.payload);
+    }
+
     const storeDoc = await findStoreByIdentifier(storeId);
-    const allReviews = await Review.find().sort({ createdAt: -1 });
-    const reviews = allReviews.filter((r) => bookingMatchesTargetStore(r, storeId, storeDoc));
+    const targetStoreId = storeDoc?.storeId || storeId;
+    const byId = await Review.find({ storeId: targetStoreId }).sort({ createdAt: -1 });
+    const reviews = byId.filter((r) => bookingMatchesTargetStore(r, storeId, storeDoc));
 
     const total = reviews.length;
     const averageRating = total > 0
       ? Number((reviews.reduce((sum, r) => sum + (Number(r.rating) || 0), 0) / total).toFixed(1))
       : null;
 
-    res.json({
+    const payload = {
       success: true,
       count: total,
       averageRating,
       data: reviews,
-    });
+    };
+    publicApiCache.reviewsByStore.set(cacheKey, { payload, expiresAt: Date.now() + 45000 });
+    res.json(payload);
   } catch (error) {
     next(error);
   }
@@ -2799,6 +2759,8 @@ app.post('/api/reviews', protect, authorize('CUSTOMER'), async (req, res, next) 
       await Store.findByIdAndUpdate(storeDoc._id, { rating: avg, reviewsCount: count });
       invalidatePublicStoresCache();
     }
+    invalidateStoreReviewsCache(canonicalStoreId);
+    invalidateStoreReviewsCache(storeId);
 
     res.status(201).json({
       success: true,
