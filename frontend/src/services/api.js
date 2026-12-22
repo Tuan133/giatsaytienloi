@@ -142,6 +142,11 @@ const request = async (endpoint, method = 'GET', body = null, retry = true, time
     }
 
     if (!response.ok) {
+      if (response.status === 429) {
+        const waitSec = Number(data.retryAfterSeconds || response.headers.get('Retry-After') || 0);
+        const suffix = waitSec > 0 && waitSec < 120 ? ` (thử lại sau ${waitSec} giây)` : '';
+        throw new Error((data.message || 'Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút!') + suffix);
+      }
       throw new Error(data.message || 'Đã có lỗi xảy ra khi kết nối tới máy chủ!');
     }
 

@@ -4,7 +4,6 @@ import bcrypt from 'bcryptjs';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import helmet from 'helmet';
-import rateLimit from 'express-rate-limit';
 import jwt from 'jsonwebtoken';
 
 import connectDB, { getDB } from './config/db.js';
@@ -33,6 +32,22 @@ import {
   isValidNormalizedVNPhone,
 } from './middleware/validate.js';
 import errorHandler from './middleware/errorHandler.js';
+import {
+  globalApiLimiter,
+  loginLimiter,
+  registerLimiter,
+  forgotPasswordLimiter,
+  passwordChangeLimiter,
+  refreshTokenLimiter,
+  publicReadLimiter,
+  publicWriteLimiter,
+  heavyUploadLimiter,
+  trackLimiter,
+  paymentStatusLimiter,
+  webhookLimiter,
+  chatLimiter,
+  locationLimiter,
+} from './middleware/rateLimiters.js';
 import { seedServices, seedDemoUsers } from './seedData.js';
 import {
   saveRoleMediaOnFirebase,
@@ -165,60 +180,8 @@ app.use(cors({
   credentials: true
 }));
 
-// 5. Giới hạn số lượng Request (Rate Limiting - Bỏ qua localhost trong môi trường dev)
-const isDev = process.env.NODE_ENV !== 'production';
-
-const limiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 1000,
-  skip: (req) => isDev || req.ip === '127.0.0.1' || req.ip === '::1' || req.ip === '::ffff:127.0.0.1',
-  message: { success: false, message: 'Quá nhiều yêu cầu từ IP này. Vui lòng thử lại sau 15 phút!' }
-});
-
-const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 15,
-  skipSuccessfulRequests: true,
-  skip: (req) => isDev || req.ip === '127.0.0.1' || req.ip === '::1' || req.ip === '::ffff:127.0.0.1',
-  message: { success: false, message: 'Quá nhiều lần thử đăng nhập thất bại. Vui lòng thử lại sau 15 phút!' }
-});
-
-const forgotPasswordLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 5,
-  skip: (req) => isDev || req.ip === '127.0.0.1' || req.ip === '::1' || req.ip === '::ffff:127.0.0.1',
-  message: { success: false, message: 'Quá nhiều yêu cầu khôi phục mật khẩu. Vui lòng thử lại sau 15 phút!' }
-});
-
-const trackLimiter = rateLimit({
-  windowMs: 5 * 60 * 1000,
-  max: 40,
-  skip: (req) => isDev || req.ip === '127.0.0.1' || req.ip === '::1' || req.ip === '::ffff:127.0.0.1',
-  message: { success: false, message: 'Bạn tra cứu quá nhanh, vui lòng đợi ít phút!' }
-});
-
-const publicWriteLimiter = rateLimit({
-  windowMs: 10 * 60 * 1000,
-  max: 40,
-  skip: (req) => isDev || req.ip === '127.0.0.1' || req.ip === '::1' || req.ip === '::ffff:127.0.0.1',
-  message: { success: false, message: 'Gửi yêu cầu quá nhanh, vui lòng thử lại sau ít phút!' }
-});
-
-const locationLimiter = rateLimit({
-  windowMs: 5 * 60 * 1000,
-  max: 180,
-  skip: (req) => isDev || req.ip === '127.0.0.1' || req.ip === '::1' || req.ip === '::ffff:127.0.0.1',
-  message: { success: false, message: 'Quá nhiều yêu cầu tra cứu vị trí, vui lòng đợi ít giây!' }
-});
-
-const paymentStatusLimiter = rateLimit({
-  windowMs: 5 * 60 * 1000,
-  max: 180,
-  skip: (req) => isDev || req.ip === '127.0.0.1' || req.ip === '::1' || req.ip === '::ffff:127.0.0.1',
-  message: { success: false, message: 'Quá nhiều yêu cầu kiểm tra trạng thái thanh toán, vui lòng đợi ít phút!' }
-});
-
-app.use('/api', limiter);
+// 5. Giới hạn số lượng Request theo từng phân nhóm API (Rate Limiting)
+app.use('/api', globalApiLimiter);
 
 // ─── HEALTH CHECK ─────────────────────────────────────────────────────────────
 
@@ -521,7 +484,7 @@ const buildStatusShipperMessage = (status, doc, actorUser) => {
   }
 };
 
-app.post('/api/auth/register', authLimiter, validate(registerSchema), async (req, res, next) => {
+app.post('/api/auth/register', registerLimiter, validate(registerSchema), async (req, res, next) => {
   try {
     // req.body đã được validate & sanitize bởi Zod (registerSchema)
     const { name, password, phone, accountType, storeName, storeAddress } = req.body;
@@ -608,7 +571,7 @@ app.post('/api/auth/register', authLimiter, validate(registerSchema), async (req
  * Đăng nhập (Khách hàng, Cửa hàng & Admin)
  * Public - Không cần token
  */
-app.post('/api/auth/login', authLimiter, validate(loginSchema), async (req, res, next) => {
+app.post('/api/auth/login', loginLimiter, validate(loginSchema), async (req, res, next) => {
   try {
     // req.body đã được validate & sanitize bởi Zod (loginSchema)
     const password = req.body.password;
@@ -679,7 +642,7 @@ app.post('/api/auth/login', authLimiter, validate(loginSchema), async (req, res,
  * Làm mới Access Token bằng Refresh Token
  * Public - Dùng refreshToken từ body
  */
-app.post('/api/auth/refresh-token', authLimiter, async (req, res, next) => {
+app.post('/api/auth/refresh-token', refreshTokenLimiter, async (req, res, next) => {
   try {
     const { refreshToken } = req.body;
 
@@ -769,7 +732,7 @@ app.get('/api/auth/me', protect, async (req, res, next) => {
  * Cập nhật thông tin profile cá nhân
  * Protected - Cần Access Token
  */
-app.put('/api/auth/me', protect, async (req, res, next) => {
+app.put('/api/auth/me', protect, heavyUploadLimiter, async (req, res, next) => {
   try {
     const { name, phone, avatar, address, gender, birthday, vehiclePlate } = req.body || {};
     const updateData = {};
@@ -864,7 +827,7 @@ app.put('/api/auth/me', protect, async (req, res, next) => {
  * Đổi mật khẩu
  * Protected - Cần Access Token
  */
-app.put('/api/auth/change-password', protect, validate(changePasswordSchema), async (req, res, next) => {
+app.put('/api/auth/change-password', protect, passwordChangeLimiter, validate(changePasswordSchema), async (req, res, next) => {
   try {
     // req.body đã được validate bởi Zod (changePasswordSchema)
     const { currentPassword, newPassword } = req.body;
@@ -1478,7 +1441,7 @@ app.post('/api/bookings/:id/confirm-payment', protect, authorize('ADMIN', 'STAFF
  * Webhook nhận thông báo biến động số dư tự động từ SePay / Casso
  * Yêu cầu header bí mật khớp PAYMENT_WEBHOOK_SECRET trong .env
  */
-app.post('/api/payments/webhook', async (req, res, next) => {
+app.post('/api/payments/webhook', webhookLimiter, async (req, res, next) => {
   try {
     const expectedSecret = process.env.PAYMENT_WEBHOOK_SECRET;
     if (!expectedSecret) {
@@ -1698,7 +1661,7 @@ app.put('/api/bookings/:id/status', protect, authorize('ADMIN', 'STAFF', 'SHIPPE
  * Cập nhật hình ảnh xác nhận giao nhận của đơn hàng (ship đến lấy hàng / đưa hàng đến tiệm)
  * Protected - ADMIN, STAFF, SHIPPER
  */
-app.put('/api/bookings/:id/photos', protect, authorize('ADMIN', 'STAFF', 'SHIPPER'), async (req, res, next) => {
+app.put('/api/bookings/:id/photos', protect, authorize('ADMIN', 'STAFF', 'SHIPPER'), heavyUploadLimiter, async (req, res, next) => {
   try {
     const { pickupPhoto, storeArrivalPhoto } = req.body || {};
     if (req.user.role === 'SHIPPER' && (!req.user.phone || !String(req.user.phone).trim())) {
@@ -2285,7 +2248,7 @@ app.get('/api/store/profile', protect, authorize('STORE'), async (req, res, next
  * Chủ cửa hàng cập nhật toàn bộ thông tin cửa hàng, ảnh đại diện, bộ sưu tập ảnh, dịch vụ, giờ mở cửa...
  * Protected - STORE only
  */
-app.put('/api/store/profile', protect, authorize('STORE'), async (req, res, next) => {
+app.put('/api/store/profile', protect, authorize('STORE'), heavyUploadLimiter, async (req, res, next) => {
   try {
     const body = req.body || {};
     const updateData = {};
@@ -2572,7 +2535,7 @@ app.get('/api/admin/dashboard', protect, authorize('ADMIN', 'STAFF'), async (req
  * Danh sách các cửa hàng đã được Admin phê duyệt & đang hoạt động
  * Public
  */
-app.get('/api/stores', async (req, res, next) => {
+app.get('/api/stores', publicReadLimiter, async (req, res, next) => {
   try {
     res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=120');
     const data = await getCachedApprovedStores();
@@ -2608,7 +2571,7 @@ const bookingMatchesTargetStore = (booking, storeIdParam, storeDoc) => {
  * Lấy danh sách đánh giá thực tế của cửa hàng trên Firebase Firestore (có lọc trực tiếp + cache 45s)
  * Public
  */
-app.get('/api/stores/:storeId/reviews', async (req, res, next) => {
+app.get('/api/stores/:storeId/reviews', publicReadLimiter, async (req, res, next) => {
   try {
     res.set('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
     const { storeId } = req.params;
@@ -2682,7 +2645,7 @@ app.get('/api/stores/:storeId/review-eligibility', protect, authorize('CUSTOMER'
  * Khách hàng gửi đánh giá cửa hàng (CHỈ hợp lệ khi đơn hàng đó đã ở trạng thái COMPLETED - đã nhận đồ giặt xong)
  * Protected - CUSTOMER only
  */
-app.post('/api/reviews', protect, authorize('CUSTOMER'), async (req, res, next) => {
+app.post('/api/reviews', protect, authorize('CUSTOMER'), publicWriteLimiter, async (req, res, next) => {
   try {
     const { bookingId, rating, comment } = req.body || {};
     const numRating = Number(rating);
@@ -2772,7 +2735,7 @@ app.post('/api/reviews', protect, authorize('CUSTOMER'), async (req, res, next) 
   }
 });
 
-app.get('/api/services', async (req, res) => {
+app.get('/api/services', publicReadLimiter, async (req, res) => {
   try {
     res.set('Cache-Control', 'public, max-age=120, stale-while-revalidate=300');
     const now = Date.now();
@@ -2883,7 +2846,7 @@ const resolveChatIdentity = async (req, { allowSseTicket = false } = {}) => {
   return null;
 };
 
-app.post('/api/chat/stream-ticket', protect, (req, res) => {
+app.post('/api/chat/stream-ticket', protect, chatLimiter, (req, res) => {
   const ticket = createSseTicket(req.user);
   res.json({ success: true, ticket, expiresInMs: 30000 });
 });
@@ -2917,7 +2880,7 @@ app.get('/api/chat/my-thread', protect, async (req, res, next) => {
   }
 });
 
-app.post('/api/chat/send', protect, publicWriteLimiter, async (req, res, next) => {
+app.post('/api/chat/send', protect, chatLimiter, async (req, res, next) => {
   try {
     const { text } = req.body || {};
     const cleanText = String(text || '').trim().slice(0, 1000);
@@ -3070,7 +3033,7 @@ app.get('/api/admin/chat/threads', protect, authorize('ADMIN', 'STAFF'), async (
   }
 });
 
-app.post('/api/admin/chat/threads/:threadId/reply', protect, authorize('ADMIN', 'STAFF'), async (req, res, next) => {
+app.post('/api/admin/chat/threads/:threadId/reply', protect, authorize('ADMIN', 'STAFF'), chatLimiter, async (req, res, next) => {
   try {
     const { threadId } = req.params;
     const cleanText = String(req.body?.text || '').trim().slice(0, 1000);
